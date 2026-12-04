@@ -1,0 +1,75 @@
+import { $, el } from '../utils/dom.js';
+import { runQuery } from '../engine/sql-engine.js';
+import { checkAnswer } from '../utils/check.js';
+import { state, mission, markSolved, resetMission, setStage } from '../state.js';
+
+const setMsg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = 'text-sm min-h-5 ' + cls; };
+
+export function renderTable(r) {
+  const t = $('res');
+  t.textContent = '';
+  const head = el('tr', '', 'bg-s3');
+  r.cols.forEach(c => head.append(el('th', c)));
+  t.append(head);
+  r.rows.forEach(row => {
+    const tr = el('tr', '', 'border-t border-line');
+    row.forEach(v => tr.append(el('td', String(v))));
+    t.append(tr);
+  });
+  $('status').textContent = r.rows.length + (r.rows.length === 1 ? ' row returned' : ' rows returned');
+}
+
+/** Load a query into the editor and run it (used by board, codex and table pills). */
+export function previewQuery(sql, { scroll = false } = {}) {
+  $('q').value = sql;
+  try { renderTable(runQuery(sql, mission().tables)); } catch (e) { /* preview only */ }
+  if (scroll) $('q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+export function resetConsole() {
+  $('q').value = '';
+  $('res').textContent = '';
+  $('status').textContent = '';
+  setMsg('');
+  $('next').classList.add('hidden');
+  $('run').disabled = false;
+  renderPills();
+}
+
+function renderPills() {
+  const box = $('pills');
+  box.textContent = '';
+  Object.entries(mission().tables).forEach(([name, t], i) => {
+    const b = el('button', `${name} (${t.cols.join(', ')})`, 'font-mono text-xs px-2 py-1 rounded-sm bg-s1 border border-line ' + (i % 2 ? 'text-tert' : 'text-pri'));
+    b.onclick = () => previewQuery(`SELECT * FROM ${name};`);
+    box.append(b);
+  });
+}
+
+function submit() {
+  const m = mission(), stage = m.stages[state.stage];
+  try {
+    const result = runQuery($('q').value, m.tables);
+    renderTable(result);
+    const problem = checkAnswer(result, stage.expect);
+    if (problem) return setMsg(problem, 'text-err');
+    markSolved(state.stage);
+    setMsg('✔ Clue found! ' + stage.note, 'text-ok font-semibold');
+    $('run').disabled = true;
+    const last = state.stage === m.stages.length - 1;
+    const next = $('next');
+    next.textContent = last ? 'Replay case' : 'Next stage →';
+    next.classList.remove('hidden');
+  } catch (e) {
+    $('res').textContent = '';
+    $('status').textContent = '';
+    setMsg('⚠ ' + e.message, 'text-err');
+  }
+}
+
+export function initConsole() {
+  $('run').onclick = submit;
+  $('q').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit(); });
+  $('hint').onclick = () => setMsg('Hint: ' + mission().stages[state.stage].hint, 'text-mute');
+  $('next').onclick = () => (state.stage === mission().stages.length - 1 ? resetMission() : setStage(state.stage + 1));
+}

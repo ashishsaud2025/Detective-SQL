@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Detective</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="js/tailwind-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair:wght@600;700&family=Afacad+Flux:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<link href="css/styles.css" rel="stylesheet">
+</head>
+<body class="bg-bg text-ink font-body antialiased">
+<header class="sticky top-0 z-20 border-b border-line bg-bg">
+ <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+  <div class="flex items-center gap-4">
+   <div class="w-10 h-10 rounded bg-s3 border border-line flex items-center justify-center text-pri"><span class="material-symbols-outlined text-2xl">saved_search</span></div>
+   <div><div class="font-headline text-xl leading-6">SQL Detective</div><div class="text-xs text-mute">Precinct Case Board · Basics</div></div>
+  </div>
+  <div class="flex items-center gap-3 px-4 py-1 rounded-full bg-s1 border border-line text-xs font-semibold">
+   <span class="material-symbols-outlined text-base text-pri">military_tech</span><span id="rank"></span>
+   <span class="text-line">|</span><span id="solvedTxt" class="text-mute tabular-nums"></span>
+   <span class="text-line">|</span><span id="xp" class="font-mono text-pri tabular-nums"></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-10">
+ <section class="rounded-2xl bg-s1 border border-line overflow-hidden grid lg:grid-cols-12">
+  <div id="emoji" class="lg:col-span-4 min-h-40 flex items-center justify-center text-8xl" style="background:linear-gradient(135deg,var(--lo),var(--s3))" aria-hidden="true"></div>
+  <div class="lg:col-span-8 p-8 flex flex-col gap-4">
+   <div class="flex flex-wrap items-center gap-3"><span id="badge" class="px-3 py-1 rounded-full bg-s3 text-xs font-semibold"></span><span id="concept" class="font-mono text-xs text-pri"></span></div>
+   <h1 id="title" class="font-headline text-3xl lg:text-4xl font-bold"></h1>
+   <p id="story" class="text-mute max-w-prose"></p>
+   <div class="p-4 rounded bg-lo border border-line">
+    <div class="text-xs font-semibold uppercase tracking-wider text-mute">Your task</div>
+    <div id="task" class="font-semibold mt-1"></div>
+    <div id="learn" class="text-sm text-mute mt-2"></div>
+   </div>
+   <div class="flex items-center gap-2" id="dots"></div>
+  </div>
+ </section>
+
+ <section class="flex flex-col gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+   <div><h2 class="font-headline text-2xl font-bold">SQL Query Console</h2><p class="text-sm text-mute">Write real SQL against the evidence database. Click a table to inspect it.</p></div>
+   <div id="pills" class="flex flex-wrap gap-2"></div>
+  </div>
+  <article class="rounded-2xl bg-s1 border border-line p-6 grid lg:grid-cols-12 gap-6">
+   <div class="lg:col-span-5 flex flex-col gap-3">
+    <div class="flex justify-between text-xs"><label for="q" class="font-semibold uppercase tracking-wider text-mute">Query Editor</label><span class="font-mono text-mute">Ctrl + Enter</span></div>
+    <textarea id="q" rows="5" spellcheck="false" class="w-full rounded bg-lo border border-line font-mono text-sm p-4" placeholder="SELECT * FROM suspects;"></textarea>
+    <div class="flex flex-wrap gap-2">
+     <button id="run" class="btn p"><span class="material-symbols-outlined">play_arrow</span>Run Query</button>
+     <button id="hint" class="btn"><span class="material-symbols-outlined">lightbulb</span>Hint</button>
+     <button id="next" class="btn p hidden"></button>
+    </div>
+    <div id="msg" class="text-sm min-h-5"></div>
+   </div>
+   <div class="lg:col-span-7 flex flex-col gap-2">
+    <div class="flex justify-between text-xs"><span class="font-semibold uppercase tracking-wider text-mute">Evidence Output</span><span id="status" class="font-mono text-tert"></span></div>
+    <div class="flex-1 overflow-x-auto rounded bg-lo border border-line min-h-40"><table class="w-full text-left text-sm font-mono" id="res"></table></div>
+   </div>
+  </article>
+ </section>
+
+ <section class="flex flex-col gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+   <div><h2 class="font-headline text-2xl font-bold">Evidence Board Connection Graph</h2><p class="text-sm text-mute">Trace links between suspects, keycard logs and the crime scene. Select any node to inspect it.</p></div>
+   <div class="flex flex-wrap gap-4 text-xs text-mute"><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-dashed border-acc"></i>Contradiction</span><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-tert"></i>Verified log</span><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-line"></i>Link</span></div>
+  </div>
+  <article class="rounded-2xl bg-s1 border border-line p-6 flex flex-col gap-4">
+   <div id="bd" class="relative rounded bg-lo border border-line p-6 overflow-hidden">
+    <svg id="bSvg" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></svg>
+    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+     <div class="lg:col-span-4 flex flex-col gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-mute">Suspects</span><div id="bSus" class="flex flex-col gap-2"></div></div>
+     <div class="lg:col-span-4 flex flex-col gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-mute">Keycard Logs</span><div id="bLogs" class="flex flex-col gap-2"></div></div>
+     <div id="bHub" class="lg:col-span-4 flex justify-center"></div>
+    </div>
+   </div>
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div><div id="bTitle" class="font-semibold"></div><p id="bDetail" class="text-sm text-mute"></p></div>
+    <button id="bVerify" class="btn shrink-0"><span class="material-symbols-outlined">terminal</span>Verify in Console</button>
+   </div>
+  </article>
+ </section>
+
+ <section class="rounded-2xl bg-s1 border border-line p-6">
+  <h2 class="font-headline text-xl font-bold mb-2">Case Notebook</h2>
+  <div id="notes" class="flex flex-col gap-1 text-sm"></div>
+ </section>
+
+ <section class="flex flex-col gap-4">
+  <div><h2 class="font-headline text-2xl font-bold">SQL Skill Tree &amp; Codex</h2><p class="text-sm text-mute">Skills unlock as you solve stages. Select one to read its Codex entry.</p></div>
+  <div class="grid lg:grid-cols-12 gap-6">
+   <article id="tree" class="lg:col-span-7 rounded-2xl bg-s1 border border-line p-6 flex flex-col gap-5"></article>
+   <article class="lg:col-span-5 rounded-2xl bg-s2 border border-line p-6 flex flex-col gap-3">
+    <div class="flex justify-between items-center"><span id="cTier" class="text-xs font-semibold uppercase tracking-wider text-pri"></span><span id="cStat" class="text-xs font-semibold px-3 py-1 rounded-full bg-s3"></span></div>
+    <h3 id="cTitle" class="font-headline text-xl font-semibold"></h3>
+    <p id="cDesc" class="text-sm text-mute"></p>
+    <div class="p-3 rounded bg-lo border border-line"><code id="cSyn" class="font-mono text-xs text-pri"></code></div>
+    <div><button id="cTry" class="btn"><span class="material-symbols-outlined">play_arrow</span>Try in Console</button></div>
+   </article>
+  </div>
+ </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
