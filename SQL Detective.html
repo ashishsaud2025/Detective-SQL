@@ -85,6 +85,28 @@ textarea:focus{outline:none;border-color:var(--acc)}
   </article>
  </section>
 
+ <section class="flex flex-col gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+   <div><h2 class="font-headline text-2xl font-bold">Evidence Board Connection Graph</h2>
+   <p class="text-sm text-mute">Trace links between suspects, keycard logs and the crime scene. Select any node to inspect it.</p></div>
+   <div class="flex flex-wrap gap-4 text-xs text-mute"><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-dashed border-acc"></i>Contradiction</span><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-tert"></i>Verified log</span><span class="flex items-center gap-1"><i class="inline-block w-3 border-t-2 border-line"></i>Link</span></div>
+  </div>
+  <article class="rounded-2xl bg-s1 border border-line p-6 flex flex-col gap-4">
+   <div id="bd" class="relative rounded bg-lo border border-line p-6 overflow-hidden">
+    <svg id="bSvg" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></svg>
+    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+     <div class="lg:col-span-4 flex flex-col gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-mute">Suspects</span><div id="bSus" class="flex flex-col gap-2"></div></div>
+     <div class="lg:col-span-4 flex flex-col gap-2"><span class="text-xs font-semibold uppercase tracking-wider text-mute">Keycard Logs</span><div id="bLogs" class="flex flex-col gap-2"></div></div>
+     <div class="lg:col-span-4 flex justify-center"><button data-nid="v" class="w-full max-w-xs p-4 rounded-xl bg-s3 border border-acc text-center flex flex-col items-center gap-1"><span class="material-symbols-outlined text-3xl text-pri">hub</span><span class="text-xs font-semibold uppercase tracking-wider text-pri">Crime Scene</span><span class="font-headline text-lg">Concert Vault</span><span class="font-mono text-xs text-mute">Window: 23:00 – 23:30</span></button></div>
+    </div>
+   </div>
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div><div id="bTitle" class="font-semibold"></div><p id="bDetail" class="text-sm text-mute"></p></div>
+    <button id="bVerify" class="btn shrink-0"><span class="material-symbols-outlined">terminal</span>Verify in Console</button>
+   </div>
+  </article>
+ </section>
+
  <section class="rounded-2xl bg-s1 border border-line p-6">
   <h2 class="font-headline text-xl font-bold mb-2">Case Notebook</h2>
   <div id="notes" class="flex flex-col gap-1 text-sm"></div>
@@ -191,7 +213,7 @@ function caseView(){const L=LV[lv];
  const d=$('dots');d.textContent='';const first=Math.max(solved.findIndex(x=>!x),0)<0?0:(solved.findIndex(x=>!x)<0?LV.length-1:solved.findIndex(x=>!x));
  LV.forEach((_,i)=>{const b=el('button','','h-2 flex-1 rounded-full '+(solved[i]?'bg-ok':i===lv?'bg-acc':'bg-line'));b.title='Stage '+(i+1);b.setAttribute('aria-label','Stage '+(i+1));b.disabled=i>first;b.onclick=()=>{lv=i;$('q').value='';$('res').textContent='';$('status').textContent='';caseView()};d.append(b)})}
 function summary(){const n=solved.filter(Boolean).length;
- $('solvedTxt').textContent=n+' / '+LV.length+' Solved';$('xp').textContent=n*100+' XP';
+ $('solvedTxt').textContent=n+' / '+LV.length+' Solved';$('xp').textContent=n*100+' XP';board();
  $('rank').textContent=['Rookie','Junior Inspector','Junior Inspector','Inspector','Inspector','Chief Inspector'][n];
  const nb=$('notes');nb.textContent='';if(!n)nb.append(el('span','No clues yet. Solve a stage to add one.','text-mute'));
  LV.forEach((L,i)=>{if(solved[i])nb.append(el('p','🔎 '+L.note))});
@@ -202,9 +224,10 @@ function summary(){const n=solved.filter(Boolean).length;
    const b=el('button','','text-left p-3 rounded border flex items-center justify-between gap-2 '+(ok?'bg-s2 border-tert':s.lock?'bg-lo border-line opacity-70':'bg-s2 border-line'));
    const w=el('div');w.append(el('div',s.m,'font-mono text-xs '+(ok?'text-tert':'text-mute')),el('div',s.t,'font-semibold'));
    b.append(w,el('span',s.lock?'lock':ok?'check_circle':'radio_button_unchecked','material-symbols-outlined text-xl '+(ok?'text-tert':'text-mute')));
-   b.onclick=()=>{cx=s;codex()};grid.append(b)});
+   b.dataset.sk=s.id;b.onclick=()=>{cx=s;codex()};grid.append(b)});
   g.append(grid);tr.append(g)});codex()}
-function codex(){const s=cx,ok=!s.lock&&solved[s.done];$('cTier').textContent='Codex · '+TN[s.tier].split(' · ')[0];$('cStat').textContent=s.lock?'Coming soon':ok?'Mastered':'Unlocked';
+function codex(){const s=cx,ok=!s.lock&&solved[s.done];
+ document.querySelectorAll('[data-sk]').forEach(b=>{const on=b.dataset.sk===s.id;b.style.boxShadow=on?'0 0 0 2px var(--acc)':'';b.style.borderColor=on?'var(--acc)':''});$('cTier').textContent='Codex · '+TN[s.tier].split(' · ')[0];$('cStat').textContent=s.lock?'Coming soon':ok?'Mastered':'Unlocked';
  $('cTitle').textContent=s.m+' — '+s.t;$('cDesc').textContent=s.d;$('cSyn').textContent=s.syn;$('cTry').disabled=!!s.lock}
 function go(){const m=$('msg');m.className='text-sm min-h-5';
  try{const r=run($('q').value);table(r);const bad=check(r);
@@ -218,6 +241,34 @@ $('run').onclick=go;
 $('q').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')go()});
 $('hint').onclick=()=>{$('msg').className='text-sm min-h-5 text-mute';$('msg').textContent='Hint: '+LV[lv].hint};
 document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{$('q').value='SELECT * FROM '+b.dataset.t+';';try{table(run($('q').value))}catch(e){}});
+// ---- evidence board ----
+let bsel='l103',bq='';
+const CONTRA=[103];
+function bnode(id,t,sub,hot){const b=el('button','','text-left p-2 rounded border bg-s2 '+(hot?'border-acc':'border-line'));b.dataset.nid=id;b.append(el('div',t,'font-semibold text-sm'),el('div',sub,'text-xs text-mute'));b.onclick=()=>{bsel=id;board()};return b}
+function board(){
+ const rev=!!solved[2],S=$('bSus'),G=$('bLogs');S.textContent='';G.textContent='';
+ DB.suspects.rows.forEach(r=>S.append(bnode('s'+r[0],r[1],r[2]+' · '+r[4],rev&&r[1]==='Clara Vance')));
+ DB.keycard_log.rows.forEach(r=>G.append(bnode('l'+r[0],'Log #'+r[0]+' · '+r[2],r[1]+' · '+r[3]+':00',rev&&CONTRA.includes(r[0]))));
+ const hub=document.querySelector('[data-nid="v"]');hub.onclick=()=>{bsel='v';board()};
+ document.querySelectorAll('[data-nid]').forEach(n=>{n.style.boxShadow=n.dataset.nid===bsel?'0 0 0 2px var(--acc)':''});
+ inspect();drawLines()}
+function edges(){const rev=!!solved[2],E=[];
+ DB.keycard_log.rows.forEach(r=>{const s=DB.suspects.rows.find(x=>x[1]===r[1]),c=rev&&CONTRA.includes(r[0]);
+  if(s)E.push({a:'s'+s[0],b:'l'+r[0],k:c?'c':'n'});
+  if(r[2]==='Concert Vault')E.push({a:'l'+r[0],b:'v',k:c?'c':'t'})});return E}
+function drawLines(){const svg=$('bSvg');svg.textContent='';if(!svg.clientWidth)return;
+ const box=$('bd').getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+box.width+' '+box.height);
+ edges().forEach(e=>{const A=document.querySelector('[data-nid="'+e.a+'"]'),B=document.querySelector('[data-nid="'+e.b+'"]');if(!A||!B)return;
+  const a=A.getBoundingClientRect(),b=B.getBoundingClientRect(),x1=a.right-box.left,y1=a.top+a.height/2-box.top,x2=b.left-box.left,y2=b.top+b.height/2-box.top,d=(x2-x1)/2;
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d','M'+x1+' '+y1+' C'+(x1+d)+' '+y1+','+(x2-d)+' '+y2+','+x2+' '+y2);p.setAttribute('fill','none');
+  p.style.stroke=e.k==='c'?'var(--acc)':e.k==='t'?'var(--tert)':'var(--line)';p.setAttribute('stroke-width',(e.a===bsel||e.b===bsel)?3.5:1.8);if(e.k==='c')p.setAttribute('stroke-dasharray','6 4');svg.append(p)})}
+function inspect(){const rev=!!solved[2];let t,d;
+ if(bsel==='v'){t='Crime scene: Concert Vault';d='The violin vanished here. Every keycard swipe into the vault is linked on the board.';bq="SELECT * FROM keycard_log WHERE room = 'Concert Vault'"}
+ else if(bsel[0]==='s'){const r=DB.suspects.rows.find(x=>'s'+x[0]===bsel);t='Suspect: '+r[1]+' ('+r[2]+')';d='Alibi: '+r[4]+'. Age '+r[3]+'.';bq="SELECT * FROM keycard_log WHERE name = '"+r[1]+"'"}
+ else{const r=DB.keycard_log.rows.find(x=>'l'+x[0]===bsel);t='Keycard Log #'+r[0]+' · '+r[2];d=r[1]+' swiped into '+r[2]+' at '+r[3]+':00.'+(rev&&CONTRA.includes(r[0])?' This contradicts the Studio B alibi.':'');bq="SELECT * FROM keycard_log WHERE name = '"+r[1]+"'"}
+ $('bTitle').textContent=t;$('bDetail').textContent=d}
+$('bVerify').onclick=()=>{$('q').value=bq;try{table(run(bq))}catch(e){}$('q').scrollIntoView({behavior:'smooth',block:'center'})};
+window.addEventListener('resize',drawLines);window.addEventListener('load',drawLines);
 $('cTry').onclick=()=>{$('q').value=cx.syn;try{table(run(cx.syn))}catch(e){}$('q').scrollIntoView({behavior:'smooth',block:'center'})};
 summary();caseView();
 </script>
