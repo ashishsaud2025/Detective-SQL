@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Detective: The Vanished Violin</title>
+<style>
+:root{--bg:#f4efe6;--card:#fffaf0;--ink:#2a2118;--mute:#7a6a58;--acc:#b5532a;--ok:#2f7d4f;--err:#b3261e;--line:#d9ccb8;--code:#1f1a14;--codeink:#f0e6d2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--card:#221c16;--ink:#eadfcb;--mute:#a39580;--acc:#e0834f;--ok:#6cc08b;--err:#ff8a80;--line:#3a3025;--code:#0f0c09;--codeink:#f0e6d2}}
+:root[data-theme="dark"]{--bg:#17130f;--card:#221c16;--ink:#eadfcb;--mute:#a39580;--acc:#e0834f;--ok:#6cc08b;--err:#ff8a80;--line:#3a3025;--code:#0f0c09;--codeink:#f0e6d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,'Times New Roman',serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:0}
+.sub{color:var(--mute);margin:2px 0 18px;font-style:italic}
+.bar{display:flex;gap:6px;margin-bottom:14px}
+.bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.bar i.done{background:var(--ok)}.bar i.cur{background:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.tag{font:600 .75rem/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.story{margin:6px 0 8px}
+.task{font-weight:bold}
+.learn{font:.88rem system-ui,sans-serif;color:var(--mute);margin-top:8px}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.schema{display:flex;flex-wrap:wrap;gap:10px}
+.schema div{font:.82rem ui-monospace,Menlo,Consolas,monospace;border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+.schema b{color:var(--acc)}
+textarea{width:100%;min-height:110px;background:var(--code);color:var(--codeink);border:1px solid var(--line);border-radius:8px;padding:12px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:600 .9rem system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:8px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.msg{margin-top:12px;font:.95rem system-ui,sans-serif;min-height:1.2em}
+.msg.ok{color:var(--ok);font-weight:600}.msg.err{color:var(--err)}
+.res{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;font:.85rem ui-monospace,Menlo,Consolas,monospace;width:100%}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+th{background:var(--bg)}
+.note{font-size:.95rem;margin:0 0 4px}
+.note:before{content:"🔎 "}
+.final{border-color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕵️ SQL Detective</h1>
+  <p class="sub">The Case of the Vanished Violin</p>
+  <div class="bar" id="bar"></div>
+  <div class="card" id="case"></div>
+  <div class="card"><div class="tag">Evidence database</div><div class="schema" id="schema" style="margin-top:8px"></div></div>
+  <div class="card">
+    <textarea id="q" spellcheck="false" placeholder="Write your SQL query here…"></textarea>
+    <div class="btns">
+      <button class="p" id="run">Run query (Ctrl+Enter)</button>
+      <button id="hint">Hint</button>
+      <button id="next" style="display:none">Next clue →</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="res" id="res"></div>
+  </div>
+  <div class="card" id="notes"><div class="tag">Case notebook</div><div id="nl" style="margin-top:6px"><span style="color:var(--mute)">No clues yet.</span></div></div>
+</div>
+<script>
+const DB={
+ suspects:{cols:['id','name','role','age','alibi'],rows:[
+  [1,'Clara Voss','Cellist',34,'Rehearsing'],[2,'Max Hale','Janitor',52,'Cleaning lobby'],
+  [3,'Irene Park','Conductor',61,'Backstage'],[4,'Leo Marsh','Violinist',29,'None'],
+  [5,'Nina Cole','Usher',23,'Selling tickets'],[6,'Victor Dunn','Critic',45,'None']]},
+ keycard_log:{cols:['id','name','room','hour'],rows:[
+  [1,'Max Hale','Lobby',21],[2,'Leo Marsh','Vault',22],[3,'Victor Dunn','Vault',23],[4,'Clara Voss','Stage',22],
+  [5,'Irene Park','Vault',20],[6,'Nina Cole','Lobby',21],[7,'Victor Dunn','Lobby',22],[8,'Leo Marsh','Stage',23]]}
+};
+const LEVELS=[
+ {t:'Meet the suspects',s:'The priceless Stradivarius violin vanished from the concert hall vault last night. The chief hands you the files. Start by looking at everyone in the building.',task:'Show every column of every row in the suspects table.',learn:'SELECT columns FROM table. The * means “all columns”.',hint:'SELECT * FROM suspects',exp:{k:'count',v:6},note:'Six people were in the building.'},
+ {t:'Alibis',s:'Four suspects have solid alibis that other staff confirmed. Two do not.',task:'Find the names of suspects whose alibi is exactly \'None\'.',learn:'WHERE filters rows. Text goes in single quotes.',hint:"SELECT name FROM suspects WHERE alibi = 'None'",exp:{k:'names',v:['Leo Marsh','Victor Dunn']},note:'Leo Marsh and Victor Dunn have no alibi.'},
+ {t:'The vault log',s:'The vault door logs every keycard swipe by hour (24h clock). The violin was last seen at 20:30.',task:'List the names of everyone who entered the Vault after hour 21.',learn:'Combine conditions with AND / OR. Compare numbers with >, <, >=, <=.',hint:"SELECT name FROM keycard_log WHERE room = 'Vault' AND hour > 21",exp:{k:'names',v:['Leo Marsh','Victor Dunn']},note:'Leo and Victor both entered the vault late, so both are still suspects.'},
+ {t:'Counting swipes',s:'The security firm claims the vault was only opened a handful of times.',task:'How many keycard log entries are for the Vault? Use COUNT.',learn:'COUNT(*) returns the number of matching rows.',hint:"SELECT COUNT(*) FROM keycard_log WHERE room = 'Vault'",exp:{k:'value',v:4},note:'The vault was opened 4 times in total.'},
+ {t:'The last visitor',s:'The violin disappeared at the very end of the night. Whoever entered the vault last, with no alibi, took it.',task:'Find the name of the person who entered the Vault latest. Use ORDER BY and LIMIT 1.',learn:'ORDER BY sorts (add DESC for biggest first). LIMIT caps the number of rows.',hint:"SELECT name FROM keycard_log WHERE room = 'Vault' ORDER BY hour DESC LIMIT 1",exp:{k:'names',v:['Victor Dunn']},note:'Victor Dunn entered the vault last, at 23:00. Case closed!',final:true}
+];
+// ---- tiny SQL engine ----
+function tok(s){const re=/\s*(<=|>=|<>|!=|=|<|>|\(|\)|,|\*|;|'[^']*'|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?)/y;const o=[];let m;re.lastIndex=0;
+ while(re.lastIndex<s.length&&(m=re.exec(s)))o.push(m[1]);
+ if(re.lastIndex<s.trimEnd().length)throw Error('I don’t recognise the text near “'+s.slice(re.lastIndex).trim().slice(0,12)+'”.');return o}
+function run(sql){
+ const t=tok(sql);let p=0;
+ const U=()=>(t[p]||'').toUpperCase(),eat=w=>{if(U()===w){p++;return true}return false},
+ need=w=>{if(!eat(w))throw Error('Expected '+w+' but found '+(t[p]?'“'+t[p]+'”':'the end of the query')+'.')};
+ const ident=()=>{const x=t[p];if(!x||!/^[A-Za-z_]/.test(x))throw Error('Expected a name but found '+(x?'“'+x+'”':'the end')+'.');p++;return x};
+ need('SELECT');const distinct=eat('DISTINCT');let cols=[],count=false;
+ if(eat('*'))cols=['*'];
+ else if(U()==='COUNT'){p++;need('(');need('*');need(')');count=true}
+ else{do cols.push(ident());while(eat(','))}
+ need('FROM');const tn=ident().toLowerCase(),tb=DB[tn];
+ if(!tb)throw Error('There is no table called “'+tn+'”. Try: '+Object.keys(DB).join(', ')+'.');
+ const ci=n=>{const i=tb.cols.indexOf(n.toLowerCase());if(i<0)throw Error('Table '+tn+' has no column “'+n+'”. Columns: '+tb.cols.join(', ')+'.');return i};
+ const val=()=>{const x=t[p++];if(x===undefined)throw Error('Expected a value at the end of the query.');if(x[0]==="'")return x.slice(1,-1);if(!isNaN(x))return +x;throw Error('Expected a text value in quotes or a number, but found “'+x+'”.')};
+ const cmp=()=>{if(eat('(')){const f=or();need(')');return f}
+  const i=ci(ident()),op=U();p++;
+  if(op==='LIKE'){const re=new RegExp('^'+String(val()).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$','i');return r=>re.test(String(r[i]))}
+  if(op==='IN'){need('(');const v=[];do v.push(val());while(eat(','));need(')');return r=>v.includes(r[i])}
+  const v=val(),F={'=':(a,b)=>a===b,'!=':(a,b)=>a!==b,'<>':(a,b)=>a!==b,'<':(a,b)=>a<b,'>':(a,b)=>a>b,'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b}[op];
+  if(!F)throw Error('Unknown comparison “'+op+'”. Use =, !=, <, >, <=, >=, LIKE or IN.');return r=>F(r[i],v)};
+ const and=()=>{let f=cmp();while(eat('AND')){const a=f,b=cmp();f=r=>a(r)&&b(r)}return f};
+ function or(){let f=and();while(eat('OR')){const a=f,b=and();f=r=>a(r)||b(r)}return f}
+ let rows=tb.rows.slice();
+ if(eat('WHERE')){const f=or();rows=rows.filter(f)}
+ if(eat('ORDER')){need('BY');const i=ci(ident());const d=eat('DESC');if(!d)eat('ASC');rows.sort((a,b)=>(a[i]>b[i]?1:a[i]<b[i]?-1:0)*(d?-1:1))}
+ let lim=null;if(eat('LIMIT')){lim=+t[p++];if(isNaN(lim))throw Error('LIMIT needs a number.')}
+ eat(';');if(p<t.length)throw Error('Unexpected “'+t[p]+'”. Check the order: SELECT … FROM … WHERE … ORDER BY … LIMIT.');
+ if(lim!==null)rows=rows.slice(0,lim);
+ if(count)return{cols:['COUNT(*)'],rows:[[rows.length]]};
+ let idx=cols[0]==='*'?tb.cols.map((_,i)=>i):cols.map(ci);
+ let out=rows.map(r=>idx.map(i=>r[i]));
+ if(distinct){const s=new Set();out=out.filter(r=>{const k=JSON.stringify(r);return s.has(k)?false:(s.add(k),true)})}
+ return{cols:idx.map(i=>tb.cols[i]),rows:out}}
+// ---- game ----
+const $=id=>document.getElementById(id);let lv=0,solved=[],notes=[];
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+function renderSchema(){const s=$('schema');s.textContent='';for(const n in DB){const d=el('div');d.append(el('b',n),' ('+DB[n].cols.join(', ')+')');s.append(d)}}
+function renderBar(){const b=$('bar');b.textContent='';LEVELS.forEach((_,i)=>b.append(el('i','',i<lv||solved[i]?'done':i===lv?'cur':'')))}
+function renderCase(){const L=LEVELS[lv],c=$('case');c.textContent='';c.append(el('div','Case '+(lv+1)+' of '+LEVELS.length+' · '+L.t,'tag'),el('p',L.s,'story'),el('p','Your task: '+L.task,'task'),el('div','💡 '+L.learn,'learn'));
+ $('q').value='';$('msg').textContent='';$('msg').className='msg';$('res').textContent='';$('next').style.display='none';$('run').disabled=false;renderBar()}
+function renderTable(r){const res=$('res');res.textContent='';const t=el('table'),h=el('tr');r.cols.forEach(c=>h.append(el('th',c)));t.append(h);
+ r.rows.forEach(x=>{const tr=el('tr');x.forEach(v=>tr.append(el('td',String(v))));t.append(tr)});res.append(t)}
+function check(r){const e=LEVELS[lv].exp;
+ if(e.k==='count')return r.rows.length===e.v?'':'Expected '+e.v+' rows but got '+r.rows.length+'. Did you select every row?';
+ if(e.k==='value')return r.rows.length===1&&r.rows[0][0]===e.v?'':'Not quite. Your query should return a single number.';
+ const i=r.cols.findIndex(c=>c.toLowerCase()==='name');if(i<0)return 'Include the name column in your SELECT so I can read the answer.';
+ const got=r.rows.map(x=>x[i]).sort().join('|'),want=e.v.slice().sort().join('|');
+ return got===want?'':'The query runs, but the names don’t match the evidence yet. You got '+r.rows.length+' name(s); expected '+e.v.length+'. Re-read the task.'}
+function go(){const m=$('msg');m.className='msg';
+ try{const r=run($('q').value);renderTable(r);const bad=check(r);
+  if(bad){m.textContent=bad;m.className='msg err';return}
+  const L=LEVELS[lv];solved[lv]=true;notes[lv]=L.note;m.textContent='✔ Clue found! '+L.note;m.className='msg ok';$('run').disabled=true;renderNotes();renderBar();
+  if(L.final){$('case').classList.add('final')}else{$('next').style.display='inline-block'}
+  if(L.final){const b=el('button','Play again','p');b.onclick=()=>{lv=0;solved=[];notes=[];$('case').classList.remove('final');renderNotes();renderCase()};$('next').replaceWith(b);b.id='next';b.style.display='inline-block'}
+ }catch(e){$('res').textContent='';m.textContent='⚠ '+e.message;m.className='msg err'}}
+function renderNotes(){const n=$('nl');n.textContent='';const list=notes.filter(Boolean);if(!list.length){n.append(el('span','No clues yet.'));n.firstChild.style.color='var(--mute)';return}list.forEach(x=>n.append(el('p',x,'note')))}
+$('run').onclick=go;$('q').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')go()});
+$('hint').onclick=()=>{const m=$('msg');m.className='msg';m.textContent='Hint: '+LEVELS[lv].hint};
+$('next').onclick=()=>{lv++;renderCase()};
+renderSchema();renderCase();
+</script>
+</body>
+</html>
