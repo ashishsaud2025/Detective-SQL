@@ -5,14 +5,28 @@
 // To add JOIN/GROUP BY later, extend runQuery() here: nothing else needs to change.
 
 function tokenize(sql) {
-  const re = /\s*(<=|>=|<>|!=|=|<|>|\(|\)|,|\*|;|'[^']*'|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?)/y;
+  const ws = /\s*/y;
+  const re = /(<=|>=|<>|!=|=|<|>|\(|\)|,|\*|;|'[^']*'|"[^"]*"|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?)/y;
   const out = [];
-  let m;
-  while (re.lastIndex < sql.length && (m = re.exec(sql))) out.push(m[1]);
-  if (re.lastIndex < sql.trimEnd().length)
-    throw Error('I don’t recognise the text near “' + sql.slice(re.lastIndex).trim().slice(0, 12) + '”.');
+  let pos = 0;
+  while (true) {
+    ws.lastIndex = pos; ws.exec(sql); pos = ws.lastIndex; // skip whitespace (incl. trailing)
+    if (pos >= sql.length) break;
+    re.lastIndex = pos;
+    const m = re.exec(sql);
+    if (!m) {
+      if (sql[pos] === "'" || sql[pos] === '"') throw Error('Missing closing quote ' + sql[pos] + ' for the text starting at “' + sql.slice(pos, pos + 12) + '”.');
+      throw Error('I don’t recognise the text near “' + sql.slice(pos).trim().slice(0, 12) + '”.');
+    }
+    out.push(m[1]);
+    pos = re.lastIndex;
+  }
   return out;
 }
+
+const isStr = x => x[0] === "'" || x[0] === '"';
+// Text comparison ignores case, like LIKE does ('concert vault' = 'Concert Vault').
+const norm = v => (typeof v === 'string' ? v.toLowerCase() : v);
 
 /** @param {string} sql  @param {Record<string,{cols:string[],rows:any[][]}>} db */
 export function runQuery(sql, db) {
@@ -45,11 +59,11 @@ export function runQuery(sql, db) {
   const val = () => {
     const x = t[p++];
     if (x === undefined) throw Error('Expected a value at the end of the query.');
-    if (x[0] === "'") return x.slice(1, -1);
+    if (isStr(x)) return x.slice(1, -1);
     if (!isNaN(x)) return +x;
     throw Error('Expected a text value in quotes or a number, but found “' + x + '”.');
   };
-  const OPS = { '=': (a, b) => a === b, '!=': (a, b) => a !== b, '<>': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
+  const OPS = { '=': (a, b) => norm(a) === norm(b), '!=': (a, b) => norm(a) !== norm(b), '<>': (a, b) => norm(a) !== norm(b), '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
   const cmp = () => {
     if (eat('(')) { const f = or(); need(')'); return f; }
     const i = ci(ident()), op = U(); p++;
@@ -57,7 +71,7 @@ export function runQuery(sql, db) {
       const re = new RegExp('^' + String(val()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
       return r => re.test(String(r[i]));
     }
-    if (op === 'IN') { need('('); const v = []; do v.push(val()); while (eat(',')); need(')'); return r => v.includes(r[i]); }
+    if (op === 'IN') { need('('); const v = []; do v.push(val()); while (eat(',')); need(')'); const nv = v.map(norm); return r => nv.includes(norm(r[i])); }
     const v = val(), F = OPS[op];
     if (!F) throw Error('Unknown comparison “' + op + '”. Use =, !=, <, >, <=, >=, LIKE or IN.');
     return r => F(r[i], v);
@@ -67,19 +81,28 @@ export function runQuery(sql, db) {
 
   let rows = tb.rows.slice();
   if (eat('WHERE')) rows = rows.filter(or());
+  let order = null;
   if (eat('ORDER')) {
     need('BY'); const i = ci(ident()); const d = eat('DESC'); if (!d) eat('ASC');
-    rows.sort((a, b) => (a[i] > b[i] ? 1 : a[i] < b[i] ? -1 : 0) * (d ? -1 : 1));
+    order = { i, desc: d };
   }
   let lim = null;
   if (eat('LIMIT')) { lim = +t[p++]; if (isNaN(lim)) throw Error('LIMIT needs a number.'); }
   eat(';');
   if (p < t.length) throw Error('Unexpected “' + t[p] + '”. Check the order: SELECT … FROM … WHERE … ORDER BY … LIMIT.');
-  if (lim !== null) rows = rows.slice(0, lim);
-  if (count) return { cols: ['COUNT(*)'], rows: [[rows.length]] };
 
+  // Evidence for answer checking: which keywords / quoted texts the query used.
+  const used = t.map(x => x.toUpperCase());
+  const strings = t.filter(isStr).map(x => x.slice(1, -1).toLowerCase());
+
+  // Order: WHERE -> (COUNT) -> project -> DISTINCT -> ORDER BY -> LIMIT
+  if (count) return { cols: ['COUNT(*)'], rows: [[rows.length]], used, strings };
   const idx = cols[0] === '*' ? tb.cols.map((_, i) => i) : cols.map(ci);
-  let out = rows.map(r => idx.map(i => r[i]));
-  if (distinct) { const s = new Set(); out = out.filter(r => { const k = JSON.stringify(r); return s.has(k) ? false : (s.add(k), true); }); }
-  return { cols: idx.map(i => tb.cols[i]), rows: out };
+  if (distinct) {
+    const s = new Set();
+    rows = rows.filter(r => { const k = JSON.stringify(idx.map(i => r[i])); return s.has(k) ? false : (s.add(k), true); });
+  }
+  if (order) rows.sort((a, b) => (a[order.i] > b[order.i] ? 1 : a[order.i] < b[order.i] ? -1 : 0) * (order.desc ? -1 : 1));
+  if (lim !== null) rows = rows.slice(0, lim);
+  return { cols: idx.map(i => tb.cols[i]), rows: rows.map(r => idx.map(i => r[i])), used, strings };
 }

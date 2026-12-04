@@ -51,7 +51,7 @@ function submit() {
   try {
     const result = runQuery($('q').value, m.tables);
     renderTable(result);
-    const problem = checkAnswer(result, stage.expect);
+    const problem = checkAnswer(result, stage.expect, stage);
     if (problem) return setMsg(problem, 'text-err');
     markSolved(state.stage);
     setMsg('✔ Clue found! ' + stage.note, 'text-ok font-semibold');

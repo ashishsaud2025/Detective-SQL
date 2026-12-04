@@ -38,7 +38,7 @@ function renderCodex() {
     b.style.borderColor = on ? 'var(--acc)' : '';
   });
   $('cTier').textContent = 'Codex · ' + TIER_NAMES[s.tier].split(' · ')[0];
-  $('cStat').textContent = !s.unlock ? 'Coming soon' : mastered(s) ? 'Mastered' : 'Unlocked';
+  $('cStat').textContent = !s.unlock ? 'Coming soon' : mastered(s) ? 'Mastered' : 'Locked';
   $('cTitle').textContent = `${s.code} — ${s.label}`;
   $('cDesc').textContent = s.desc;
   $('cSyn').textContent = s.example;

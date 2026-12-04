@@ -7,7 +7,7 @@ let failed = 0;
 for (const m of MISSIONS) {
   m.stages.forEach((s, i) => {
     let problem;
-    try { problem = checkAnswer(runQuery(s.hint, m.tables), s.expect); } catch (e) { problem = e.message; }
+    try { problem = checkAnswer(runQuery(s.hint, m.tables), s.expect, s); } catch (e) { problem = e.message; }
     console.log(`${problem ? '✘' : '✔'} ${m.id} stage ${i + 1}${problem ? ': ' + problem : ''}`);
     if (problem) failed++;
   });

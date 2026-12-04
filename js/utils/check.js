@@ -1,8 +1,22 @@
 /**
  * Compare a query result with a stage's expectation. Returns '' when correct, else a message.
  * expect: {type:'count', value:n} | {type:'value', value:x} | {type:'names', column?:'name', values:[...]}
+ * stage extras (passed as `rules`, optional):
+ *   requires: ['ORDER','LIMIT']  keywords the query must contain
+ *   noHardcode: true             the answer values must not be typed in as text
  */
-export function checkAnswer(result, expect) {
+export function checkAnswer(result, expect, rules = {}) {
+  const problem = checkResult(result, expect);
+  if (problem) return problem;
+  const used = result.used || [], strings = result.strings || [];
+  const missing = (rules.requires || []).filter(k => !used.includes(k.toUpperCase()));
+  if (missing.length) return `Right answer, wrong tool. This clue needs ${missing.join(' and ')} in your query.`;
+  if (rules.noHardcode && expect.values && expect.values.some(v => strings.includes(String(v).toLowerCase())))
+    return 'Nice try! Don’t type the answer into the query. Let the database find it.';
+  return '';
+}
+
+function checkResult(result, expect) {
   if (expect.type === 'count')
     return result.rows.length === expect.value ? '' : `Expected ${expect.value} rows but got ${result.rows.length}. Did you select every row?`;
   if (expect.type === 'value')
