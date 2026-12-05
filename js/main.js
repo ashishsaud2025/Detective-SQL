@@ -3,6 +3,7 @@ import { subscribe } from './state.js';
 import { renderHeader } from './ui/header.js';
 import { renderCasePicker } from './ui/case-picker.js';
 import { renderMissionPanel } from './ui/mission-panel.js';
+import { renderCaseClosed } from './ui/case-closed.js';
 import { renderNotebook } from './ui/notebook.js';
 import { renderSkillTree, initSkillTree } from './ui/skill-tree.js';
 import { renderBoard, initBoard } from './ui/evidence-board.js';
@@ -12,6 +13,7 @@ function renderAll() {
   renderHeader();
   renderCasePicker();
   renderMissionPanel();
+  renderCaseClosed();
   renderNotebook();
   renderSkillTree();
   renderBoard();

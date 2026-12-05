@@ -1,7 +1,8 @@
 import { $, el } from '../utils/dom.js';
 import { runQuery } from '../engine/sql-engine.js';
 import { checkAnswer } from '../utils/check.js';
-import { state, mission, markSolved, resetMission, setStage, setMission, nextMission } from '../state.js';
+import { state, mission, markSolved, setStage, nextMission } from '../state.js';
+import { advance } from './case-closed.js';
 
 const setMsg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = 'text-sm min-h-5 ' + cls; };
 
@@ -60,6 +61,7 @@ function submit() {
     const next = $('next');
     next.textContent = last ? (nextMission() ? 'Next case →' : 'Replay case') : 'Next stage →';
     next.classList.remove('hidden');
+    if (last) { const box = $('closed'); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.focus({ preventScroll: true }); }
   } catch (e) {
     $('res').textContent = '';
     $('status').textContent = '';
@@ -71,9 +73,5 @@ export function initConsole() {
   $('run').onclick = submit;
   $('q').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit(); });
   $('hint').onclick = () => setMsg('Hint: ' + mission().stages[state.stage].hint, 'text-mute');
-  $('next').onclick = () => {
-    if (state.stage < mission().stages.length - 1) return setStage(state.stage + 1);
-    const nm = nextMission();
-    nm ? setMission(nm.id) : resetMission();
-  };
+  $('next').onclick = () => (state.stage < mission().stages.length - 1 ? setStage(state.stage + 1) : advance());
 }

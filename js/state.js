@@ -3,7 +3,7 @@ import { load, save } from './utils/storage.js';
 import { MISSIONS, getMission } from './missions/index.js';
 
 const saved = load();
-export const state = { missionId: getMission(saved.missionId).id, stage: 0, progress: saved.progress || {} };
+export const state = { missionId: getMission(saved.missionId).id, stage: 0, progress: saved.progress || {}, closedId: null }; // closedId: case finished in this session (not saved)
 const subscribers = new Set();
 
 /** @param {(reason:'stage'|'progress')=>void} fn */
@@ -23,10 +23,12 @@ export const caseDone = id => getMission(id).stages.every((_, i) => isSolved(id,
 // A case opens once the one before it is fully solved.
 export const caseUnlocked = id => { const i = MISSIONS.findIndex(m => m.id === id); return i <= 0 || caseDone(MISSIONS[i - 1].id); };
 export const nextMission = () => MISSIONS[MISSIONS.findIndex(m => m.id === state.missionId) + 1] || null;
-export function setMission(id) { if (!caseUnlocked(id)) return; state.missionId = id; state.stage = firstUnsolved(); emit('stage'); }
-export function setStage(i) { state.stage = i; emit('stage'); }
-export function markSolved(i) { const a = [...solvedList()]; a[i] = true; state.progress[state.missionId] = a; emit('progress'); }
-export function resetMission() { state.progress[state.missionId] = []; state.stage = 0; emit('stage'); }
+export function setMission(id) { if (!caseUnlocked(id)) return; state.closedId = null; state.missionId = id; state.stage = firstUnsolved(); emit('stage'); }
+export function setStage(i) { state.closedId = null; state.stage = i; emit('stage'); }
+export function markSolved(i) { const a = [...solvedList()]; a[i] = true; state.progress[state.missionId] = a;
+  if (caseDone(state.missionId)) state.closedId = state.missionId; // show the Case Closed card now, not on later page loads
+  emit('progress'); }
+export function resetMission() { state.progress[state.missionId] = []; state.closedId = null; state.stage = 0; emit('stage'); }
 export function totals() {
   let solved = 0, all = 0;
   for (const m of MISSIONS) { all += m.stages.length; solved += solvedList(m.id).filter(Boolean).length; }

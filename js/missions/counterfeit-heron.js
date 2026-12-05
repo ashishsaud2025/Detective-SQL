@@ -17,6 +17,7 @@ export default {
   caseNo: 2,
   title: 'The Case of the Counterfeit Heron',
   emoji: '🖼️',
+  closing: { culprit: 'Tom Brandt', verdict: 'Tom Brandt, a courier, swiped four times that night and entered the Restoration Lab at 23:00, where the real Blue Heron vanished from.' },
   tables: { people, swipes },
   stages: [
     { concept: 'COUNT(*)',

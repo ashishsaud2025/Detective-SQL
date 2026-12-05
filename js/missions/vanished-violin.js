@@ -4,6 +4,7 @@ export default {
   caseNo: 1,
   title: 'The Case of the Vanished Violin',
   emoji: '🎻',
+  closing: { culprit: 'Clara Vance', verdict: 'Clara claimed she was practicing in Studio B, yet her keycard opened the vault. The evidence in the logs gave her away.' },
   tables: {
     suspects: {
       cols: ['id', 'name', 'role', 'age', 'alibi'],
