@@ -15,7 +15,7 @@
  <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
   <div class="flex items-center gap-4">
    <div class="w-10 h-10 rounded bg-s3 border border-line flex items-center justify-center text-pri"><span class="material-symbols-outlined text-2xl">saved_search</span></div>
-   <div><div class="font-headline text-xl leading-6">SQL Detective</div><div class="text-xs text-mute">Precinct Case Board · Basics</div></div>
+   <div><div class="font-headline text-xl leading-6">SQL Detective</div><div class="text-xs text-mute">Precinct Case Board</div></div>
   </div>
   <div class="flex items-center gap-3 px-4 py-1 rounded-full bg-s1 border border-line text-xs font-semibold">
    <span class="material-symbols-outlined text-base text-pri">military_tech</span><span id="rank"></span>
@@ -26,6 +26,7 @@
 </header>
 
 <main class="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-10">
+ <nav id="cases" class="flex flex-wrap gap-2" aria-label="Cases"></nav>
  <section class="rounded-2xl bg-s1 border border-line overflow-hidden grid lg:grid-cols-12">
   <div id="emoji" class="lg:col-span-4 min-h-40 flex items-center justify-center text-8xl" style="background:linear-gradient(135deg,var(--lo),var(--s3))" aria-hidden="true"></div>
   <div class="lg:col-span-8 p-8 flex flex-col gap-4">

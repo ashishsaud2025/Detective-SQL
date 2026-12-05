@@ -14,12 +14,14 @@ ES modules need a web server (they don't load from `file://`):
     js/main.js            entry point, wires state to UI
     js/state.js           progress store + subscribe()
     js/config.js          ranks, XP, tier names
-    js/engine/            SQL engine (extend for JOIN / GROUP BY)
+    js/engine/            SQL engine (SELECT, WHERE, JOIN, GROUP BY, HAVING, aggregates)
     js/missions/          one file per mission + index.js registry
     js/skills/            skill tree + codex entries
     js/ui/                one module per panel (console, board, skill tree, ...)
     js/utils/             dom, storage, answer checking, table helpers
     tests/                mission validation
+
+Cases unlock in order: finish one to open the next (see `js/missions/index.js`).
 
 ## Add a mission
 1. Copy `js/missions/vanished-violin.js`, change `id`, `caseNo`, tables, stages and board config.

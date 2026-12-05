@@ -1,7 +1,7 @@
 import { $, el } from '../utils/dom.js';
 import { runQuery } from '../engine/sql-engine.js';
 import { checkAnswer } from '../utils/check.js';
-import { state, mission, markSolved, resetMission, setStage } from '../state.js';
+import { state, mission, markSolved, resetMission, setStage, setMission, nextMission } from '../state.js';
 
 const setMsg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = 'text-sm min-h-5 ' + cls; };
 
@@ -58,7 +58,7 @@ function submit() {
     $('run').disabled = true;
     const last = state.stage === m.stages.length - 1;
     const next = $('next');
-    next.textContent = last ? 'Replay case' : 'Next stage →';
+    next.textContent = last ? (nextMission() ? 'Next case →' : 'Replay case') : 'Next stage →';
     next.classList.remove('hidden');
   } catch (e) {
     $('res').textContent = '';
@@ -71,5 +71,9 @@ export function initConsole() {
   $('run').onclick = submit;
   $('q').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit(); });
   $('hint').onclick = () => setMsg('Hint: ' + mission().stages[state.stage].hint, 'text-mute');
-  $('next').onclick = () => (state.stage === mission().stages.length - 1 ? resetMission() : setStage(state.stage + 1));
+  $('next').onclick = () => {
+    if (state.stage < mission().stages.length - 1) return setStage(state.stage + 1);
+    const nm = nextMission();
+    nm ? setMission(nm.id) : resetMission();
+  };
 }

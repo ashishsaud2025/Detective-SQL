@@ -30,7 +30,7 @@ export function renderBoard() {
   [S, G, H].forEach(n => (n.textContent = ''));
 
   const guilty = new Set(logs.filter(l => contra(l.id)).map(l => l[B.logs.who]));
-  sus.forEach(r => S.append(node('s' + r.id, r[B.suspects.key], B.suspects.sub(r), guilty.has(r[B.suspects.key]))));
+  sus.forEach(r => S.append(node('s' + r.id, B.suspects.label ? B.suspects.label(r) : r[B.suspects.key], B.suspects.sub(r), guilty.has(r[B.suspects.key]))));
   logs.forEach(r => G.append(node('l' + r.id, B.logs.title(r), B.logs.sub(r), !!contra(r.id))));
 
   const hub = el('button', '', 'w-full max-w-xs p-4 rounded-xl bg-s3 border border-acc text-center flex flex-col items-center gap-1');
@@ -79,7 +79,8 @@ export function drawBoard() {
 function inspect() {
   const { B, sus, logs, contra } = data();
   let title, detail;
-  const who = r => `SELECT * FROM ${B.logs.table} WHERE ${B.logs.who} = '${r}'`;
+  const q = v => (typeof v === 'number' ? v : `'${v}'`);
+  const who = r => `SELECT * FROM ${B.logs.table} WHERE ${B.logs.who} = ${q(r)}`;
   if (selId === 'v') { title = 'Crime scene: ' + B.hub.label; detail = B.hub.detail; verifyQuery = B.hub.query; }
   else if (selId[0] === 's') { const r = sus.find(x => 's' + x.id === selId); title = B.suspects.title(r); detail = B.suspects.detail(r); verifyQuery = who(r[B.suspects.key]); }
   else { const r = logs.find(x => 'l' + x.id === selId), c = contra(r.id); title = 'Keycard ' + B.logs.title(r); detail = B.logs.detail(r) + (c ? ' ' + c.note : ''); verifyQuery = who(r[B.logs.who]); }

@@ -1,7 +1,7 @@
 import { $, el } from '../utils/dom.js';
 import { SKILLS } from '../skills/skills.js';
 import { TIER_NAMES } from '../config.js';
-import { isSolved } from '../state.js';
+import { state, isSolved } from '../state.js';
 import { previewQuery } from './console.js';
 
 let selected = SKILLS[2];
@@ -42,7 +42,9 @@ function renderCodex() {
   $('cTitle').textContent = `${s.code} — ${s.label}`;
   $('cDesc').textContent = s.desc;
   $('cSyn').textContent = s.example;
-  $('cTry').disabled = !s.unlock;
+  const here = !!s.unlock && s.unlock.mission === state.missionId; // examples use that case’s tables
+  $('cTry').disabled = !here;
+  $('cTry').title = !s.unlock ? '' : here ? '' : 'Switch to that case to try this example';
 }
 
 export function initSkillTree() {

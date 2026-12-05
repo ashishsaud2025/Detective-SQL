@@ -36,3 +36,38 @@ test('stages reject hardcoded or shortcut answers', () => {
   assert.notEqual(check(4, "SELECT name FROM keycard_log WHERE room = 'Concert Vault' AND hour >= 22"), '');
 });
 test('stages accept intended solutions', () => vv.stages.forEach((s, i) => assert.equal(check(i, s.hint), '', 'stage ' + (i + 1))));
+
+// Tier III: aggregates, GROUP BY, HAVING, JOIN (case 2 tables)
+import heron from '../js/missions/counterfeit-heron.js';
+const db2 = heron.tables;
+const r2 = q => runQuery(q, db2);
+
+test('aggregates', () => {
+  assert.deepEqual(r2('SELECT COUNT(*), MAX(hour), MIN(hour), SUM(hour) FROM swipes').rows, [[10, 23, 20, 215]]);
+  assert.equal(r2('SELECT AVG(hour) FROM swipes').rows[0][0], 21.5);
+  assert.equal(r2("SELECT COUNT(*) FROM swipes WHERE room = 'Nowhere'").rows[0][0], 0);
+});
+test('GROUP BY, HAVING and ORDER BY aggregate', () => {
+  assert.equal(r2('SELECT room, COUNT(*) FROM swipes GROUP BY room').rows.length, 5);
+  assert.deepEqual(r2('SELECT person_id FROM swipes GROUP BY person_id HAVING COUNT(*) > 3').rows, [[3]]);
+  assert.deepEqual(r2('SELECT room, COUNT(*) AS n FROM swipes GROUP BY room ORDER BY n DESC, room LIMIT 2').rows, [['Lobby', 3], ['Gallery East', 2]]);
+});
+test('JOIN with and without aliases', () => {
+  const a = r2("SELECT people.name FROM swipes JOIN people ON swipes.person_id = people.id WHERE swipes.room = 'Restoration Lab'").rows;
+  const b = r2("SELECT p.name FROM swipes s INNER JOIN people p ON s.person_id = p.id WHERE s.room = 'Restoration Lab'").rows;
+  assert.deepEqual(a.map(r => r[0]).sort(), ['Lena Okafor', 'Tom Brandt']);
+  assert.deepEqual(a, b);
+  assert.equal(r2('SELECT * FROM swipes JOIN people ON swipes.person_id = people.id').rows.length, 10);
+});
+test('helpful Tier III errors', () => {
+  assert.throws(() => r2('SELECT id FROM swipes JOIN people ON swipes.person_id = people.id'), /more than one table/);
+  assert.throws(() => r2('SELECT room FROM swipes WHERE COUNT(*) > 1'), /HAVING/);
+  assert.throws(() => r2('SELECT room, hour FROM swipes GROUP BY room'), /must appear in GROUP BY/);
+  assert.throws(() => r2('SELECT * FROM swipes LEFT JOIN people ON swipes.person_id = people.id'), /Only INNER JOIN/);
+});
+test('hard-coding is rejected in case 2', () => {
+  const c = (i, q) => checkAnswer(r2(q), heron.stages[i].expect, heron.stages[i]);
+  assert.notEqual(c(3, "SELECT name FROM people WHERE name = 'Tom Brandt'"), '');
+  assert.notEqual(c(4, "SELECT p.name FROM people p WHERE p.id = 3"), '');
+  assert.notEqual(c(0, 'SELECT id FROM swipes'), '');
+});

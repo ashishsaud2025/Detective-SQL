@@ -19,6 +19,11 @@ export function firstUnsolved() {
   for (let i = 0; i < n; i++) if (!isSolved(state.missionId, i)) return i;
   return n - 1;
 }
+export const caseDone = id => getMission(id).stages.every((_, i) => isSolved(id, i));
+// A case opens once the one before it is fully solved.
+export const caseUnlocked = id => { const i = MISSIONS.findIndex(m => m.id === id); return i <= 0 || caseDone(MISSIONS[i - 1].id); };
+export const nextMission = () => MISSIONS[MISSIONS.findIndex(m => m.id === state.missionId) + 1] || null;
+export function setMission(id) { if (!caseUnlocked(id)) return; state.missionId = id; state.stage = firstUnsolved(); emit('stage'); }
 export function setStage(i) { state.stage = i; emit('stage'); }
 export function markSolved(i) { const a = [...solvedList()]; a[i] = true; state.progress[state.missionId] = a; emit('progress'); }
 export function resetMission() { state.progress[state.missionId] = []; state.stage = 0; emit('stage'); }
