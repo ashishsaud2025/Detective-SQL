@@ -29,36 +29,38 @@ export function previewQuery(sql, { scroll = false } = {}) {
 }
 
 const HINT_NAMES = ['Nudge', 'Structure', 'Full query'];
-let hintViewed = false; // true once hints were shown for the current clue in this view
+let hintViewed = false; // true once a hint was shown for the current clue in this view
+let viewLevel = 0;      // on a solved clue: which hint level is on screen (stepping through is free)
 
 function updateHintBtn() {
   const solved = isSolved(state.missionId, state.stage), L = hintLevel();
-  let label = 'Hint (−' + HINT_COST + ' XP)', title = 'Reveal a hint. Each hint level costs ' + HINT_COST + ' XP.';
-  if (solved) { label = 'Hint (free)'; title = 'This clue is solved, so hints are free.'; }
-  else if (L > 0 && !hintViewed) { label = 'Show hints'; title = 'Show the hints you already unlocked (free).'; }
+  let label = 'Hint (−' + HINT_COST + ' XP)', title = 'Reveal one hint. Each hint level costs ' + HINT_COST + ' XP.';
+  if (solved) { label = viewLevel >= HINT_LEVELS ? 'Show hint (free)' : 'Hint (free)'; title = 'This clue is solved, so hints are free.'; }
+  else if (L > 0 && !hintViewed) { label = 'Show last hint'; title = 'Show the hint you already unlocked (free).'; }
   else if (L > 0 && L < HINT_LEVELS) { label = 'Next hint (−' + HINT_COST + ' XP)'; title = 'Unlock the next hint level.'; }
-  else if (L >= HINT_LEVELS) { label = 'Show hints'; title = 'All hints are unlocked.'; }
+  else if (L >= HINT_LEVELS) { label = 'Show last hint'; title = 'You have unlocked every hint.'; }
   $('hintLbl').textContent = label;
   $('hint').title = title;
 }
 
+// Shows ONE hint at a time (never the earlier levels stacked together), so the full query only appears as its own step.
 function showHint() {
   const stage = mission().stages[state.stage], solved = isSolved(state.missionId, state.stage);
-  let L = hintLevel();
-  if (solved) L = HINT_LEVELS;
-  else if (!hintViewed && L > 0) { /* re-show what is already unlocked, free */ }
-  else L = revealHint();
+  let L;
+  if (solved) L = viewLevel = Math.min(viewLevel + 1, HINT_LEVELS);
+  else if (!hintViewed && hintLevel() > 0) L = hintLevel(); // re-show what is already unlocked, free
+  else L = revealHint();                                    // unlock the next level (costs XP), capped at the last one
   hintViewed = true;
-  const text = n => (n === HINT_LEVELS ? stage.hint : stage.hints[n - 1]);
-  const lines = [];
-  for (let n = 1; n <= L; n++) lines.push(`Hint ${n} · ${HINT_NAMES[n - 1]}: ${text(n)}`);
-  if (!solved) lines.push(L < HINT_LEVELS ? `Another hint costs ${HINT_COST} XP. So far: −${L * HINT_COST} XP on this clue.` : `All hints used: −${L * HINT_COST} XP on this clue.`);
+  const text = L === HINT_LEVELS ? stage.hint : stage.hints[L - 1];
+  const lines = [`Hint ${L} of ${HINT_LEVELS} · ${HINT_NAMES[L - 1]}: ${text}`];
+  if (!solved) lines.push(L < HINT_LEVELS ? `Another hint costs ${HINT_COST} XP. So far: −${L * HINT_COST} XP on this clue.` : `Last hint. −${L * HINT_COST} XP on this clue.`);
   setMsg(lines.join('\n'), 'text-mute whitespace-pre-line');
   updateHintBtn();
 }
 
 export function resetConsole() {
   hintViewed = false;
+  viewLevel = 0;
   $('q').value = '';
   $('res').textContent = '';
   $('status').textContent = '';
