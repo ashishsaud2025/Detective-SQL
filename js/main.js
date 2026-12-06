@@ -4,7 +4,7 @@ import { renderHeader } from './ui/header.js';
 import { renderCasePicker } from './ui/case-picker.js';
 import { renderMissionPanel } from './ui/mission-panel.js';
 import { renderCaseClosed } from './ui/case-closed.js';
-import { renderNotebook } from './ui/notebook.js';
+import { renderNotebook, initNotebook, openNotebook } from './ui/notebook.js';
 import { renderSkillTree, initSkillTree } from './ui/skill-tree.js';
 import { renderBoard, initBoard } from './ui/evidence-board.js';
 import { initConsole, resetConsole } from './ui/console.js';
@@ -22,6 +22,11 @@ function renderAll() {
 initConsole();
 initSkillTree();
 initBoard();
-subscribe(reason => { renderAll(); if (reason === 'stage') resetConsole(); });
+initNotebook();
+subscribe(reason => {
+  renderAll();
+  if (reason === 'stage') resetConsole();
+  if (reason === 'progress') openNotebook();
+});
 renderAll();
 resetConsole();
