@@ -23,6 +23,13 @@ ES modules need a web server (they don't load from `file://`):
 
 Cases unlock in order: finish one to open the next (see `js/missions/index.js`).
 
+## Dev / local testing
+Cases unlock sequentially. To unlock all cases locally for testing, add `data-dev-unlock-all="1"` to the `<html>` tag in `index.html`:
+
+    <html lang="en" data-dev-unlock-all="1">
+
+**Before deploying, remove this attribute** (or set it to anything other than `"1"`) so players progress in order.
+
 ## Hints and XP
 Every clue is worth 100 XP (`XP_PER_STAGE`). The **Hint** button reveals one hint at a time, and each level you unlock before solving the clue costs 20 XP (`HINT_COST`):
 
