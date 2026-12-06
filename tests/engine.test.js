@@ -71,3 +71,11 @@ test('hard-coding is rejected in case 2', () => {
   assert.notEqual(c(4, "SELECT p.name FROM people p WHERE p.id = 3"), '');
   assert.notEqual(c(0, 'SELECT id FROM swipes'), '');
 });
+
+test('every stage has a nudge and a structure hint that are not the answer', () => {
+  for (const m of [vv, heron]) m.stages.forEach((s, i) => {
+    assert.equal(s.hints.length, 2, `${m.id} stage ${i + 1}`);
+    assert.ok(s.hints[1].includes('…'), 'structure hint should leave blanks: ' + s.hints[1]);
+    assert.ok(!s.hints.includes(s.hint));
+  });
+});

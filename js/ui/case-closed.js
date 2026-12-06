@@ -1,7 +1,6 @@
 import { $, el } from '../utils/dom.js';
-import { XP_PER_STAGE } from '../config.js';
 import { SKILLS } from '../skills/skills.js';
-import { state, mission, caseDone, nextMission, setMission, resetMission } from '../state.js';
+import { state, mission, caseDone, caseXp, caseHints, nextMission, setMission, resetMission } from '../state.js';
 
 /** Move on from a finished case: open the next one, or replay the last one (after a confirm). */
 export function advance() {
@@ -31,7 +30,8 @@ export function renderCaseClosed() {
   if (c.verdict) body.append(el('p', c.verdict, 'text-mute max-w-prose'));
 
   const stats = el('div', '', 'flex flex-wrap gap-2 text-xs font-mono');
-  [`${m.stages.length} of ${m.stages.length} clues`, `+${m.stages.length * XP_PER_STAGE} XP`].forEach(t => stats.append(el('span', t, 'px-3 py-1 rounded-full bg-lo border border-line')));
+  const hints = caseHints(m.id);
+  [`${m.stages.length} of ${m.stages.length} clues`, `+${caseXp(m.id)} XP`, hints ? `${hints} hint${hints > 1 ? 's' : ''} used` : 'No hints used'].forEach(t => stats.append(el('span', t, 'px-3 py-1 rounded-full bg-lo border border-line')));
   skills.forEach(s => stats.append(el('span', '★ ' + s.label, 'px-3 py-1 rounded-full bg-lo border border-line text-pri')));
 
   const foot = el('div', '', 'flex flex-wrap items-center gap-3');

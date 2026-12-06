@@ -1,4 +1,6 @@
 export const XP_PER_STAGE = 100;
+export const HINT_COST = 20;   // XP lost per hint level used before solving a clue
+export const HINT_LEVELS = 3;  // 1 = nudge, 2 = structure, 3 = full query
 export const RANKS = [
   { min: 0, name: 'Rookie' },
   { min: 1, name: 'Junior Inspector' },

@@ -1,14 +1,15 @@
 // Single source of truth. UI modules call subscribe() and re-render on change.
 import { load, save } from './utils/storage.js';
 import { MISSIONS, getMission } from './missions/index.js';
+import { XP_PER_STAGE, HINT_COST, HINT_LEVELS } from './config.js';
 
 const saved = load();
-export const state = { missionId: getMission(saved.missionId).id, stage: 0, progress: saved.progress || {}, closedId: null }; // closedId: case finished in this session (not saved)
+export const state = { missionId: getMission(saved.missionId).id, stage: 0, progress: saved.progress || {}, hints: saved.hints || {}, closedId: null }; // closedId: case finished in this session (not saved)
 const subscribers = new Set();
 
 /** @param {(reason:'stage'|'progress')=>void} fn */
 export const subscribe = fn => subscribers.add(fn);
-const emit = reason => { save({ missionId: state.missionId, progress: state.progress }); subscribers.forEach(fn => fn(reason)); };
+const emit = reason => { save({ missionId: state.missionId, progress: state.progress, hints: state.hints }); subscribers.forEach(fn => fn(reason)); };
 
 export const mission = () => getMission(state.missionId);
 export const solvedList = (id = state.missionId) => state.progress[id] || [];
@@ -28,10 +29,24 @@ export function setStage(i) { state.closedId = null; state.stage = i; emit('stag
 export function markSolved(i) { const a = [...solvedList()]; a[i] = true; state.progress[state.missionId] = a;
   if (caseDone(state.missionId)) state.closedId = state.missionId; // show the Case Closed card now, not on later page loads
   emit('progress'); }
-export function resetMission() { state.progress[state.missionId] = []; state.closedId = null; state.stage = 0; emit('stage'); }
+export function resetMission() { state.progress[state.missionId] = []; state.hints[state.missionId] = []; state.closedId = null; state.stage = 0; emit('stage'); }
+// ---- hints: level 0 = none, 1 = nudge, 2 = structure, 3 = full query. Each level used before solving costs HINT_COST XP.
+export const hintLevel = (id = state.missionId, stage = state.stage) => ((state.hints[id] || [])[stage]) || 0;
+/** Unlock the next hint level for the current clue (free once the clue is solved). Returns the level now unlocked. */
+export function revealHint() {
+  const id = state.missionId, i = state.stage, cur = hintLevel();
+  if (isSolved(id, i) || cur >= HINT_LEVELS) return cur;
+  const a = [...(state.hints[id] || [])]; a[i] = cur + 1; state.hints[id] = a;
+  emit('hint');
+  return cur + 1;
+}
+export const stageXp = (id, i) => (isSolved(id, i) ? XP_PER_STAGE - HINT_COST * hintLevel(id, i) : 0);
+export const caseXp = id => getMission(id).stages.reduce((s, _, i) => s + stageXp(id, i), 0);
+export const caseHints = id => getMission(id).stages.reduce((s, _, i) => s + (isSolved(id, i) ? hintLevel(id, i) : 0), 0);
+
 export function totals() {
-  let solved = 0, all = 0;
-  for (const m of MISSIONS) { all += m.stages.length; solved += solvedList(m.id).filter(Boolean).length; }
-  return { solved, all };
+  let solved = 0, all = 0, xp = 0;
+  for (const m of MISSIONS) { all += m.stages.length; solved += solvedList(m.id).filter(Boolean).length; xp += caseXp(m.id); }
+  return { solved, all, xp };
 }
 state.stage = firstUnsolved();

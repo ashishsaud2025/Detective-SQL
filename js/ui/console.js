@@ -1,7 +1,8 @@
 import { $, el } from '../utils/dom.js';
 import { runQuery } from '../engine/sql-engine.js';
 import { checkAnswer } from '../utils/check.js';
-import { state, mission, markSolved, setStage, nextMission } from '../state.js';
+import { HINT_COST, HINT_LEVELS } from '../config.js';
+import { state, mission, markSolved, setStage, nextMission, isSolved, hintLevel, revealHint, stageXp } from '../state.js';
 import { advance } from './case-closed.js';
 
 const setMsg = (text, cls = '') => { $('msg').textContent = text; $('msg').className = 'text-sm min-h-5 ' + cls; };
@@ -27,7 +28,37 @@ export function previewQuery(sql, { scroll = false } = {}) {
   if (scroll) $('q').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+const HINT_NAMES = ['Nudge', 'Structure', 'Full query'];
+let hintViewed = false; // true once hints were shown for the current clue in this view
+
+function updateHintBtn() {
+  const solved = isSolved(state.missionId, state.stage), L = hintLevel();
+  let label = 'Hint (−' + HINT_COST + ' XP)', title = 'Reveal a hint. Each hint level costs ' + HINT_COST + ' XP.';
+  if (solved) { label = 'Hint (free)'; title = 'This clue is solved, so hints are free.'; }
+  else if (L > 0 && !hintViewed) { label = 'Show hints'; title = 'Show the hints you already unlocked (free).'; }
+  else if (L > 0 && L < HINT_LEVELS) { label = 'Next hint (−' + HINT_COST + ' XP)'; title = 'Unlock the next hint level.'; }
+  else if (L >= HINT_LEVELS) { label = 'Show hints'; title = 'All hints are unlocked.'; }
+  $('hintLbl').textContent = label;
+  $('hint').title = title;
+}
+
+function showHint() {
+  const stage = mission().stages[state.stage], solved = isSolved(state.missionId, state.stage);
+  let L = hintLevel();
+  if (solved) L = HINT_LEVELS;
+  else if (!hintViewed && L > 0) { /* re-show what is already unlocked, free */ }
+  else L = revealHint();
+  hintViewed = true;
+  const text = n => (n === HINT_LEVELS ? stage.hint : stage.hints[n - 1]);
+  const lines = [];
+  for (let n = 1; n <= L; n++) lines.push(`Hint ${n} · ${HINT_NAMES[n - 1]}: ${text(n)}`);
+  if (!solved) lines.push(L < HINT_LEVELS ? `Another hint costs ${HINT_COST} XP. So far: −${L * HINT_COST} XP on this clue.` : `All hints used: −${L * HINT_COST} XP on this clue.`);
+  setMsg(lines.join('\n'), 'text-mute whitespace-pre-line');
+  updateHintBtn();
+}
+
 export function resetConsole() {
+  hintViewed = false;
   $('q').value = '';
   $('res').textContent = '';
   $('status').textContent = '';
@@ -35,6 +66,7 @@ export function resetConsole() {
   $('next').classList.add('hidden');
   $('run').disabled = false;
   renderPills();
+  updateHintBtn();
 }
 
 function renderPills() {
@@ -55,7 +87,8 @@ function submit() {
     const problem = checkAnswer(result, stage.expect, stage);
     if (problem) return setMsg(problem, 'text-err');
     markSolved(state.stage);
-    setMsg('✔ Clue found! ' + stage.note, 'text-ok font-semibold');
+    setMsg(`✔ Clue found! +${stageXp(state.missionId, state.stage)} XP. ${stage.note}`, 'text-ok font-semibold');
+    updateHintBtn();
     $('run').disabled = true;
     const last = state.stage === m.stages.length - 1;
     const next = $('next');
@@ -72,6 +105,6 @@ function submit() {
 export function initConsole() {
   $('run').onclick = submit;
   $('q').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit(); });
-  $('hint').onclick = () => setMsg('Hint: ' + mission().stages[state.stage].hint, 'text-mute');
+  $('hint').onclick = showHint;
   $('next').onclick = () => (state.stage < mission().stages.length - 1 ? setStage(state.stage + 1) : advance());
 }
