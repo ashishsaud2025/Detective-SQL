@@ -4,7 +4,7 @@ export default {
   caseNo: 0,
   title: 'The Case of the Missing Keys',
   emoji: '🔑',
-  closing: { culprit: 'The night janitor', verdict: 'The keys were left in the supply closet. Case closed.' },
+  closing: { culprit: 'Tom Briggs (night janitor)', verdict: 'Tom Briggs found the keys in the supply closet during his night rounds. Case closed.' },
   tables: {
     staff: {
       cols: ['id', 'name', 'role', 'shift'],
@@ -36,14 +36,14 @@ export default {
       note: 'Three people were on staff that night.' },
     {
       concept: 'WHERE',
-      story: 'The keys were last seen near the night shift. Who was working nights?',
+      story: 'Only the night shift was in the building after hours. The night janitor checks every room — including the supply closet — during his rounds.',
       task: 'List the names of staff on the night shift.',
       learn: 'WHERE keeps only the rows that match a condition. Text values go in single quotes.',
       hints: ["Filter staff down to those on the night shift, and you only need names.", "SELECT name FROM staff WHERE shift = …"],
       hint: "SELECT name FROM staff WHERE shift = 'Night'",
       requires: ['WHERE'], noHardcode: true,
       expect: { type: 'names', values: ['Tom Briggs', 'Sara Lin'] },
-      note: 'Tom Briggs and Sara Lin work the night shift.',
+      note: 'Tom Briggs (the night janitor) and Sara Lin worked nights. The janitor found the keys in the supply closet during his rounds.',
     },
   ],
   // Config for the Evidence Board graph
