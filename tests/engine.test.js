@@ -63,7 +63,7 @@ test('helpful Tier III errors', () => {
   assert.throws(() => r2('SELECT id FROM swipes JOIN people ON swipes.person_id = people.id'), /more than one table/);
   assert.throws(() => r2('SELECT room FROM swipes WHERE COUNT(*) > 1'), /HAVING/);
   assert.throws(() => r2('SELECT room, hour FROM swipes GROUP BY room'), /must appear in GROUP BY/);
-  assert.throws(() => r2('SELECT * FROM swipes LEFT JOIN people ON swipes.person_id = people.id'), /Only INNER JOIN/);
+  assert.throws(() => r2('SELECT * FROM swipes RIGHT JOIN people ON swipes.person_id = people.id'), /Only INNER JOIN and LEFT JOIN/);
 });
 test('hard-coding is rejected in case 2', () => {
   const c = (i, q) => checkAnswer(r2(q), heron.stages[i].expect, heron.stages[i]);
@@ -78,4 +78,58 @@ test('every stage has a nudge and a structure hint that are not the answer', () 
     assert.ok(s.hints[1].includes('…'), 'structure hint should leave blanks: ' + s.hints[1]);
     assert.ok(!s.hints.includes(s.hint));
   });
+});
+
+// NULLs, BETWEEN, COUNT(DISTINCT), LEFT JOIN, comments
+const nulldb = {
+  people: { cols: ['id', 'name', 'alibi'], rows: [[1, 'Ann', 'Gym'], [2, 'Bob', null], [3, 'Cy', 'Gym'], [4, 'Di', null]] },
+  visits: { cols: ['id', 'person_id', 'hour'], rows: [[1, 1, 20], [2, 1, 22], [3, 3, 23]] },
+};
+const rn = q => runQuery(q, nulldb).rows;
+
+test('IS NULL / IS NOT NULL', () => {
+  assert.deepEqual(rn('SELECT name FROM people WHERE alibi IS NULL'), [['Bob'], ['Di']]);
+  assert.deepEqual(rn('SELECT name FROM people WHERE alibi IS NOT NULL'), [['Ann'], ['Cy']]);
+  assert.throws(() => rn('SELECT name FROM people WHERE alibi = NULL'), /IS NULL/);
+  assert.throws(() => rn('SELECT name FROM people WHERE alibi IS 5'), /NULL/);
+});
+test('comparisons with NULL are never true', () => {
+  assert.deepEqual(rn("SELECT name FROM people WHERE alibi != 'Gym'"), []);
+  assert.deepEqual(rn("SELECT name FROM people WHERE NOT alibi = 'Gym'"), []);
+  assert.deepEqual(rn("SELECT name FROM people WHERE alibi = 'Gym' OR alibi IS NULL").length, 4);
+  assert.deepEqual(rn("SELECT name FROM people WHERE alibi NOT LIKE 'G%'"), []);
+});
+test('aggregates skip NULLs, COUNT(*) does not', () => {
+  assert.deepEqual(rn('SELECT COUNT(*), COUNT(alibi) FROM people')[0], [4, 2]);
+  assert.equal(rn('SELECT MAX(alibi) FROM people')[0][0], 'Gym');
+});
+test('ORDER BY puts NULLs first ascending, last descending', () => {
+  assert.deepEqual(rn('SELECT name FROM people ORDER BY alibi, name').map(r => r[0]), ['Bob', 'Di', 'Ann', 'Cy']);
+  assert.deepEqual(rn('SELECT name FROM people ORDER BY alibi DESC, name').map(r => r[0]), ['Ann', 'Cy', 'Bob', 'Di']);
+});
+test('BETWEEN is inclusive and combines with AND, NOT BETWEEN and NOT IN work', () => {
+  assert.deepEqual(rn('SELECT id FROM visits WHERE hour BETWEEN 22 AND 23'), [[2], [3]]);
+  assert.deepEqual(rn('SELECT id FROM visits WHERE hour BETWEEN 20 AND 22 AND person_id = 1'), [[1], [2]]);
+  assert.deepEqual(rn('SELECT id FROM visits WHERE hour NOT BETWEEN 21 AND 23'), [[1]]);
+  assert.deepEqual(rn('SELECT id FROM visits WHERE person_id NOT IN (1)'), [[3]]);
+  assert.throws(() => rn('SELECT id FROM visits WHERE hour BETWEEN 20 22'), /Expected AND/);
+});
+test('COUNT(DISTINCT col)', () => {
+  assert.deepEqual(rn('SELECT COUNT(DISTINCT person_id), COUNT(person_id) FROM visits')[0], [2, 3]);
+  assert.deepEqual(rn('SELECT COUNT(DISTINCT alibi) FROM people')[0], [1]);
+  assert.equal(runQuery('SELECT COUNT(DISTINCT person_id) FROM visits', nulldb).cols[0], 'COUNT(DISTINCT person_id)');
+  assert.throws(() => rn('SELECT COUNT(DISTINCT *) FROM visits'), /Name a column/);
+});
+test('LEFT JOIN keeps unmatched left rows with NULLs', () => {
+  assert.equal(rn('SELECT p.name, v.hour FROM people p LEFT JOIN visits v ON v.person_id = p.id').length, 5);
+  assert.equal(rn('SELECT p.name FROM people p LEFT OUTER JOIN visits v ON v.person_id = p.id').length, 5);
+  assert.deepEqual(rn('SELECT p.name FROM people p LEFT JOIN visits v ON v.person_id = p.id WHERE v.id IS NULL ORDER BY p.name'), [['Bob'], ['Di']]);
+  assert.deepEqual(rn('SELECT p.name, COUNT(v.id) FROM people p LEFT JOIN visits v ON v.person_id = p.id GROUP BY p.name ORDER BY p.name'),
+    [['Ann', 2], ['Bob', 0], ['Cy', 1], ['Di', 0]]);
+  assert.equal(rn('SELECT p.name FROM people p JOIN visits v ON v.person_id = p.id').length, 3); // INNER still drops them
+});
+test('-- comments are ignored', () => {
+  assert.deepEqual(rn('-- who lied?\nSELECT name -- the suspect\nFROM people -- all of them\nWHERE alibi IS NULL -- no alibi\n'), [['Bob'], ['Di']]);
+  assert.deepEqual(rn('SELECT name FROM people -- trailing, no newline'), [['Ann'], ['Bob'], ['Cy'], ['Di']]);
+  assert.deepEqual(rn("SELECT name FROM people WHERE alibi = 'Gym -- not a comment' OR id = 2"), [['Bob']]);
 });

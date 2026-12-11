@@ -1,9 +1,11 @@
 // Tiny SQL engine. Supports:
-// SELECT [DISTINCT] * | col | t.col | COUNT(*) | COUNT/SUM/AVG/MIN/MAX(col)   [AS alias], ...
-//   FROM table [alias] [INNER JOIN table [alias] ON cond] ...
+// SELECT [DISTINCT] * | col | t.col | COUNT(*) | COUNT/SUM/AVG/MIN/MAX([DISTINCT] col)   [AS alias], ...
+//   FROM table [alias] [[INNER | LEFT [OUTER]] JOIN table [alias] ON cond] ...
 //   [WHERE cond] [GROUP BY col, ...] [HAVING cond]
 //   [ORDER BY col | aggregate [ASC|DESC], ...] [LIMIT n]
-// cond: = != <> < > <= >= LIKE IN(...), NOT, AND / OR, parentheses. Either side of a comparison may be a column.
+// cond: = != <> < > <= >= LIKE IN(...) BETWEEN a AND b, IS [NOT] NULL, [NOT] LIKE/IN/BETWEEN, NOT, AND / OR, parentheses. Either side of a comparison may be a column.
+// -- line comments are ignored. NULL follows SQL rules: comparisons with NULL are never true (use IS NULL),
+// aggregates skip NULLs (except COUNT(*)), and ORDER BY puts NULLs first when ascending.
 // Text comparison with = / != / IN ignores case, like LIKE does.
 
 function tokenize(sql) {
@@ -13,6 +15,11 @@ function tokenize(sql) {
   let pos = 0;
   while (true) {
     ws.lastIndex = pos; ws.exec(sql); pos = ws.lastIndex; // skip whitespace (incl. trailing)
+    while (sql.startsWith('--', pos)) { // line comment: skip to end of line, then more whitespace
+      const nl = sql.indexOf('\n', pos);
+      pos = nl < 0 ? sql.length : nl;
+      ws.lastIndex = pos; ws.exec(sql); pos = ws.lastIndex;
+    }
     if (pos >= sql.length) break;
     re.lastIndex = pos;
     const m = re.exec(sql);
@@ -30,11 +37,14 @@ const isStr = x => x[0] === "'" || x[0] === '"';
 const isWord = x => !!x && /^[A-Za-z_]/.test(x);
 const norm = v => (typeof v === 'string' ? v.toLowerCase() : v);
 const AGGS = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'];
-const OUTER = ['LEFT', 'RIGHT', 'FULL', 'CROSS', 'OUTER', 'NATURAL'];
+const OUTER = ['RIGHT', 'FULL', 'CROSS', 'NATURAL']; // join types we don't support
+const isNull = v => v === null || v === undefined;
 const KEYWORDS = new Set(['SELECT', 'DISTINCT', 'FROM', 'WHERE', 'JOIN', 'INNER', 'ON', 'GROUP', 'BY', 'HAVING', 'ORDER', 'LIMIT',
-  'AND', 'OR', 'NOT', 'AS', 'ASC', 'DESC', 'LIKE', 'IN', ...OUTER]);
+  'AND', 'OR', 'NOT', 'AS', 'ASC', 'DESC', 'LIKE', 'IN', 'IS', 'NULL', 'BETWEEN', 'LEFT', 'OUTER', ...OUTER]);
+// Conditions are three-valued: true, false, or null (unknown). Rows pass a filter only when it is exactly true.
 const OPS = { '=': (a, b) => norm(a) === norm(b), '!=': (a, b) => norm(a) !== norm(b), '<>': (a, b) => norm(a) !== norm(b),
   '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
+const NOT3 = x => (x === null ? null : !x);
 
 /** @param {string} sql  @param {Record<string,{cols:string[],rows:any[][]}>} db */
 export function runQuery(sql, db) {
@@ -53,10 +63,12 @@ export function runQuery(sql, db) {
   const parseAgg = () => {
     const fn = U(); p += 2;
     let arg = null;
+    const distinct = eat('DISTINCT');
     if (!eat('*')) arg = refTok();
     else if (fn !== 'COUNT') throw Error(fn + '(*) is not allowed. Use ' + fn + '(column).');
+    else if (distinct) throw Error('COUNT(DISTINCT *) is not allowed. Name a column: COUNT(DISTINCT column).');
     need(')');
-    return { fn, arg };
+    return { fn, arg, distinct };
   };
 
   // SELECT list (resolved after FROM, when we know the tables)
@@ -95,11 +107,13 @@ export function runQuery(sql, db) {
     if (scope.length === 1) throw Error('Table ' + scope[0].tn + ' has no column “' + n + '”. Columns: ' + scope[0].tb.cols.join(', ') + '.');
     throw Error('There is no column “' + n + '”. Columns: ' + scope.flatMap(s => s.tb.cols.map(c => s.a + '.' + c)).join(', ') + '.');
   };
-  const aggFn = ({ fn, arg }) => {
+  const aggFn = ({ fn, arg, distinct }) => {
     const i = arg ? find(arg) : -1;
     return g => {
-      if (fn === 'COUNT') return g.length;
-      const v = g.map(r => r[i]);
+      if (fn === 'COUNT' && !arg) return g.length; // COUNT(*) counts rows, NULLs included
+      let v = g.map(r => r[i]).filter(x => !isNull(x)); // every other aggregate skips NULLs
+      if (distinct) { const seen = new Set(); v = v.filter(x => { const k = norm(x); return seen.has(k) ? false : (seen.add(k), true); }); }
+      if (fn === 'COUNT') return v.length;
       if (!v.length) return null;
       if ((fn === 'SUM' || fn === 'AVG') && v.some(x => typeof x !== 'number')) throw Error(fn + ' only works on number columns.');
       if (fn === 'SUM') return v.reduce((a, b) => a + b, 0);
@@ -127,37 +141,61 @@ export function runQuery(sql, db) {
   };
   function cmp() {
     if (eat('(')) { const f = or(); need(')'); return f; }
-    if (eat('NOT')) { const f = cmp(); return c => !f(c); }
-    const left = operand(), op = U(); p++;
+    if (eat('NOT')) { const f = cmp(); return c => NOT3(f(c)); }
+    const left = operand();
+    if (eat('IS')) { // IS [NOT] NULL
+      const neg = eat('NOT');
+      if (!eat('NULL')) throw Error('After IS write NULL or NOT NULL, e.g. ' + 'column IS NULL.');
+      return c => isNull(left(c)) !== neg;
+    }
+    // optional NOT in front of LIKE / IN / BETWEEN
+    const neg = U() === 'NOT' && ['LIKE', 'IN', 'BETWEEN'].includes((t[p + 1] || '').toUpperCase());
+    if (neg) p++;
+    const op = U(); p++;
+    const wrap = f => (neg ? c => NOT3(f(c)) : f);
     if (op === 'LIKE') {
       const re = new RegExp('^' + String(val()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
-      return c => re.test(String(left(c)));
+      return wrap(c => { const x = left(c); return isNull(x) ? null : re.test(String(x)); });
     }
-    if (op === 'IN') { need('('); const v = []; do v.push(val()); while (eat(',')); need(')'); const nv = v.map(norm); return c => nv.includes(norm(left(c))); }
+    if (op === 'IN') {
+      need('('); const v = []; do v.push(val()); while (eat(',')); need(')');
+      const nv = v.map(norm);
+      return wrap(c => { const x = left(c); return isNull(x) ? null : nv.includes(norm(x)); });
+    }
+    if (op === 'BETWEEN') {
+      const lo = val(); need('AND'); const hi = val();
+      return wrap(c => { const x = left(c); return isNull(x) ? null : x >= lo && x <= hi; });
+    }
     const F = OPS[op];
-    if (!F) throw Error('Unknown comparison “' + op + '”. Use =, !=, <, >, <=, >=, LIKE or IN.');
+    if (!F) throw Error('Unknown comparison “' + (op || '') + '”. Use =, !=, <, >, <=, >=, LIKE, IN, BETWEEN or IS NULL.');
+    if (U() === 'NULL') throw Error('Nothing is ever = NULL. To find missing values write: column IS NULL (or IS NOT NULL).');
     let right;
     if (isWord(t[p]) && !KEYWORDS.has(U())) right = operand();
     else { const v = val(); right = () => v; }
-    return c => F(left(c), right(c));
+    return c => { const a = left(c), b = right(c); return isNull(a) || isNull(b) ? null : F(a, b); };
   }
-  function and() { let f = cmp(); while (eat('AND')) { const a = f, b = cmp(); f = c => a(c) && b(c); } return f; }
-  function or() { let f = and(); while (eat('OR')) { const a = f, b = and(); f = c => a(c) || b(c); } return f; }
+  function and() { let f = cmp(); while (eat('AND')) { const a = f, b = cmp(); f = c => { const x = a(c), y = b(c); return x === false || y === false ? false : x === null || y === null ? null : true; }; } return f; }
+  function or() { let f = and(); while (eat('OR')) { const a = f, b = and(); f = c => { const x = a(c), y = b(c); return x === true || y === true ? true : x === null || y === null ? null : false; }; } return f; }
 
   addTable();
   let rows = scope[0].tb.rows.map(r => r.slice());
   while (true) {
-    if (OUTER.includes(U())) throw Error('Only INNER JOIN is supported. Use: FROM a JOIN b ON a.col = b.col.');
-    const inner = eat('INNER');
-    if (!eat('JOIN')) { if (inner) need('JOIN'); break; }
+    if (OUTER.includes(U())) throw Error('Only INNER JOIN and LEFT JOIN are supported. Use: FROM a JOIN b ON a.col = b.col.');
+    let leftJoin = false;
+    if (eat('LEFT')) { eat('OUTER'); need('JOIN'); leftJoin = true; }
+    else { const inner = eat('INNER'); if (!eat('JOIN')) { if (inner) need('JOIN'); break; } }
     addTable(); need('ON');
-    const cond = or(), right = scope[scope.length - 1].tb.rows, joined = [];
-    for (const l of rows) for (const r of right) { const c = l.concat(r); if (cond(c)) joined.push(c); }
+    const cond = or(), rt = scope[scope.length - 1].tb, joined = [];
+    for (const l of rows) {
+      let hit = false;
+      for (const r of rt.rows) { const c = l.concat(r); if (cond(c) === true) { joined.push(c); hit = true; } }
+      if (leftJoin && !hit) joined.push(l.concat(rt.cols.map(() => null))); // keep the left row, fill the right side with NULL
+    }
     rows = joined;
   }
 
   // WHERE / GROUP BY / HAVING / ORDER BY / LIMIT
-  if (eat('WHERE')) rows = rows.filter(or());
+  if (eat('WHERE')) { const f = or(); rows = rows.filter(r => f(r) === true); }
   let groupBy = null;
   if (eat('GROUP')) { need('BY'); groupBy = []; do groupBy.push(find(refTok())); while (eat(',')); }
   let havingFn = null;
@@ -190,7 +228,7 @@ export function runQuery(sql, db) {
       allCols.forEach((c, i) => specs.push({ label: c, get: r => r[i] }));
     } else if (it.fn) {
       const f = aggFn(it);
-      specs.push({ label: it.alias || it.fn + '(' + (it.arg ? (it.arg.q ? it.arg.q + '.' : '') + it.arg.n : '*') + ')', get: f });
+      specs.push({ label: it.alias || it.fn + '(' + (it.distinct ? 'DISTINCT ' : '') + (it.arg ? (it.arg.q ? it.arg.q + '.' : '') + it.arg.n : '*') + ')', get: f });
     } else {
       const i = find(it.ref);
       if (aggMode && !(groupBy && groupBy.includes(i)))
@@ -208,7 +246,7 @@ export function runQuery(sql, db) {
       map.get(k).push(r);
     }
     ctxs = groupBy ? [...map.values()] : [rows];
-    if (havingFn) ctxs = ctxs.filter(havingFn);
+    if (havingFn) ctxs = ctxs.filter(g => havingFn(g) === true);
   }
 
   let recs = ctxs.map(ctx => ({ ctx, out: specs.map(s => s.get(ctx)) }));
@@ -226,7 +264,12 @@ export function runQuery(sql, db) {
     return { get: aggMode ? r => r.ctx[0][i] : r => r.ctx[i], desc: o.desc };
   });
   if (keys.length) recs.sort((a, b) => {
-    for (const k of keys) { const x = k.get(a), y = k.get(b); if (x !== y) return (x > y ? 1 : -1) * (k.desc ? -1 : 1); }
+    for (const k of keys) {
+      const x = k.get(a), y = k.get(b);
+      if (x === y) continue;
+      if (isNull(x) || isNull(y)) { if (isNull(x) && isNull(y)) continue; return (isNull(x) ? -1 : 1) * (k.desc ? -1 : 1); } // NULLs first when ascending
+      return (x > y ? 1 : -1) * (k.desc ? -1 : 1);
+    }
     return 0;
   });
   if (lim !== null) recs = recs.slice(0, lim);

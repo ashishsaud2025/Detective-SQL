@@ -15,7 +15,7 @@ export function renderTable(r) {
   t.append(head);
   r.rows.forEach(row => {
     const tr = el('tr', '', 'border-t border-line');
-    row.forEach(v => tr.append(el('td', String(v))));
+    row.forEach(v => tr.append(el('td', v === null ? 'NULL' : String(v))));
     t.append(tr);
   });
   $('status').textContent = r.rows.length + (r.rows.length === 1 ? ' row returned' : ' rows returned');
