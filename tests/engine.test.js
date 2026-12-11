@@ -133,3 +133,24 @@ test('-- comments are ignored', () => {
   assert.deepEqual(rn('SELECT name FROM people -- trailing, no newline'), [['Ann'], ['Bob'], ['Cy'], ['Di']]);
   assert.deepEqual(rn("SELECT name FROM people WHERE alibi = 'Gym -- not a comment' OR id = 2"), [['Bob']]);
 });
+
+// Case 4: Gilded Scarab
+import scarab from '../js/missions/gilded-scarab.js';
+const sc = (i, q) => checkAnswer(runQuery(q, scarab.tables), scarab.stages[i].expect, scarab.stages[i]);
+test('gilded-scarab accepts intended solutions', () => scarab.stages.forEach((s, i) => assert.equal(sc(i, s.hint), '', 'stage ' + (i + 1))));
+test('gilded-scarab rejects shortcuts', () => {
+  assert.notEqual(sc(0, 'SELECT name FROM people'), '');
+  assert.notEqual(sc(0, "SELECT name FROM people WHERE alibi = ''"), '');
+  assert.notEqual(sc(1, "SELECT person_id FROM badge_in WHERE room = 'Display Hall' AND hour > 22"), '');
+  assert.notEqual(sc(2, "SELECT COUNT(*) FROM badge_in WHERE room = 'Display Hall'"), '');
+  assert.notEqual(sc(2, "SELECT COUNT(person_id) FROM badge_in WHERE room = 'Display Hall'"), '');
+  assert.notEqual(sc(3, 'SELECT people.name FROM people JOIN badge_out ON badge_out.person_id = people.id'), '');
+  assert.notEqual(sc(3, "SELECT name FROM people WHERE name = 'Greta Holm' OR name = 'Oscar Bell'"), '');
+  assert.notEqual(sc(4, "SELECT name FROM people WHERE name = 'Greta Holm'"), '');
+  assert.notEqual(sc(4, 'SELECT people.name FROM people LEFT JOIN badge_out ON badge_out.person_id = people.id WHERE badge_out.id IS NULL'), '');
+});
+test('gilded-scarab hints leave blanks and are not the answer', () => scarab.stages.forEach((s, i) => {
+  assert.equal(s.hints.length, 2, 'stage ' + (i + 1));
+  assert.ok(s.hints[1].includes('…'));
+  assert.ok(!s.hints.includes(s.hint));
+}));

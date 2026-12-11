@@ -9,4 +9,4 @@ export const RANKS = [
   { min: 8, name: 'Chief Inspector' },
 ];
 export const rankFor = solved => [...RANKS].reverse().find(r => solved >= r.min).name;
-export const TIER_NAMES = { 1: 'Tier I · Foundations', 2: 'Tier II · Filtering & Logic', 3: 'Tier III · Relational Mastery' };
+export const TIER_NAMES = { 1: 'Tier I · Foundations', 2: 'Tier II · Filtering & Logic', 3: 'Tier III · Relational Mastery', 4: 'Tier IV · Missing Evidence' };

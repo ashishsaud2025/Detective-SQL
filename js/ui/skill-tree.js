@@ -10,7 +10,7 @@ const mastered = s => !!s.unlock && isSolved(s.unlock.mission, s.unlock.stage);
 export function renderSkillTree() {
   const tree = $('tree');
   tree.textContent = '';
-  [1, 2, 3].forEach(tier => {
+  [1, 2, 3, 4].forEach(tier => {
     const group = el('div', '', 'flex flex-col gap-2');
     group.append(el('div', TIER_NAMES[tier], 'text-xs font-semibold uppercase tracking-wider text-pri'));
     const grid = el('div', '', 'grid sm:grid-cols-2 gap-2');
