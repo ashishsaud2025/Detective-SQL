@@ -154,3 +154,22 @@ test('gilded-scarab hints leave blanks and are not the answer', () => scarab.sta
   assert.ok(s.hints[1].includes('…'));
   assert.ok(!s.hints.includes(s.hint));
 }));
+
+// Real SQL: subqueries, expressions and statement guards
+test('subqueries run', () => {
+  assert.deepEqual(rn('SELECT name FROM people WHERE id IN (SELECT person_id FROM visits WHERE hour > 21)'), [['Ann'], ['Cy']]);
+  assert.deepEqual(rn('SELECT name, (SELECT COUNT(*) FROM visits v WHERE v.person_id = people.id) AS n FROM people ORDER BY name'), [['Ann', 2], ['Bob', 0], ['Cy', 1], ['Di', 0]]);
+});
+test('CASE, functions and arithmetic run', () => {
+  assert.deepEqual(rn("SELECT name, CASE WHEN alibi IS NULL THEN 'none' ELSE alibi END FROM people WHERE id = 2"), [['Bob', 'none']]);
+  assert.deepEqual(rn('SELECT UPPER(name) FROM people WHERE id = 1'), [['ANN']]);
+  assert.deepEqual(rn('SELECT hour * 2 AS doubled FROM visits WHERE id = 1'), [[40]]);
+});
+test('LIMIT with OFFSET and ORDER BY run together', () => {
+  assert.deepEqual(rn('SELECT name FROM people ORDER BY name LIMIT 1 OFFSET 1'), [['Bob']]);
+});
+test('only single SELECT statements are allowed', () => {
+  assert.throws(() => rn('DELETE FROM people'), /Only SELECT/);
+  assert.throws(() => rn('SELECT 1; SELECT 2'), /one query at a time/);
+});
+test('unknown tables get a helpful message', () => assert.throws(() => rn('SELECT * FROM ghosts'), /no table called “ghosts”/));
