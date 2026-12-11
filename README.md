@@ -14,14 +14,24 @@ ES modules need a web server (they don't load from `file://`):
     js/main.js            entry point, wires state to UI
     js/state.js           progress store + subscribe()
     js/config.js          ranks, XP, tier names
-    js/engine/            SQL engine (SELECT, WHERE, INNER/LEFT JOIN, GROUP BY, HAVING, aggregates, IS NULL, BETWEEN, -- comments)
+    js/engine/            SQLite (vendor/sql.js) plus the lesson rules and answer checks
     js/missions/          one file per mission + index.js registry
     js/skills/            skill tree + codex entries
     js/ui/                one module per panel (console, board, skill tree, ...)
     js/utils/             dom, storage, answer checking, table helpers
     tests/                engine, hint/XP and mission tests
+    vendor/sql.js/        SQLite compiled to WebAssembly (checked in, no build step)
 
 Cases unlock in order: finish one to open the next (see `js/missions/index.js`).
+
+## SQL engine
+Queries run on SQLite compiled to WebAssembly (`vendor/sql.js`, loaded by `index.html`). Each case gets its own in-memory database, built from the mission's `tables`, so there is nothing to install and nothing is written to disk.
+
+SQLite does the language work: subqueries, expressions, joins, aggregates and the `NULL` rules. `js/engine/validate.js` adds the limits the lessons rely on (only `INNER`/`LEFT` joins, no `= NULL`, no ungrouped columns), and `js/engine/tokenize.js` records the keywords and quoted values a query used for the answer checks.
+
+Text columns are created with `COLLATE NOCASE`, so `WHERE room = 'concert vault'` matches `Concert Vault`.
+
+SQLite's file is fetched over HTTP, so open the app through `npm start` (or any web server) rather than double-clicking `index.html`.
 
 ## Dev / local testing
 Cases unlock sequentially. To unlock all cases locally for testing, add `data-dev-unlock-all="1"` to the `<html>` tag in `index.html`:
@@ -52,4 +62,4 @@ Every clue is worth 100 XP (`XP_PER_STAGE`). The **Hint** button reveals one hin
 4. Run `npm test`.
 
 ## Add SQL features
-Extend `runQuery()` in `js/engine/sql-engine.js`, then add a stage that needs it.
+SQLite already speaks most of SQL, so a new feature usually means adding a stage that uses it. If the lesson needs a rule (like the join or `GROUP BY` limits) or a friendlier message for an error SQLite raises, extend `js/engine/validate.js` and `js/engine/sqlite.js`. Then run `npm test`.
