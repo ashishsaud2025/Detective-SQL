@@ -57,17 +57,21 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h2 class="font-headline text-2xl font-bold">SQL Query Console</h2>
-          <p class="text-sm text-mute">Write real SQL against the evidence database. Click a table to inspect it.</p>
+          <p class="text-sm text-mute">Write real SQL against the evidence database. Click a table name to inspect it, or a column to insert it.</p>
         </div>
-        <div id="pills" class="flex flex-wrap gap-2"></div>
       </div>
       <article class="rounded-2xl bg-s1 border border-line p-6 grid lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-mute">Evidence Tables</span>
+            <div id="pills" class="flex flex-wrap gap-2"></div>
+          </div>
           <div class="flex justify-between text-xs">
             <label for="q" class="font-semibold uppercase tracking-wider text-mute">Query Editor</label>
-            <span class="font-mono text-mute">Ctrl + Enter</span>
+            <span class="font-mono text-mute">Ctrl / ⌘ + Enter to run</span>
           </div>
-          <textarea id="q" rows="5" spellcheck="false" class="w-full rounded bg-lo border border-line font-mono text-sm p-4" placeholder="SELECT * FROM suspects;"></textarea>
+          <textarea id="q" rows="5" spellcheck="false" aria-describedby="qKeys" class="w-full rounded bg-lo border border-line font-mono text-sm p-4" placeholder="SELECT * FROM suspects;"></textarea>
+          <p id="qKeys" class="text-xs text-mute -mt-1">↑ ↓ recall earlier queries · Tab indents (press Esc, then Tab, to leave the box) · click a column to insert it</p>
           <div class="flex flex-wrap gap-2">
             <button id="run" class="btn p"><span class="material-symbols-outlined">play_arrow</span>Run Query</button>
             <button id="hint" class="btn"><span class="material-symbols-outlined">lightbulb</span><span id="hintLbl">Hint</span></button>
