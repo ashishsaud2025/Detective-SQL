@@ -24,6 +24,8 @@ ES modules need a web server (they don't load from `file://`):
 
 Cases unlock in order: finish one to open the next (see `js/missions/index.js`).
 
+Editor shortcuts: Ctrl/⌘+Enter runs, ↑/↓ recall earlier queries, Tab indents (Esc then Tab leaves the box).
+
 ## SQL engine
 Queries run on SQLite compiled to WebAssembly (`vendor/sql.js`, loaded by `index.html`). Each case gets its own in-memory database, built from the mission's `tables`, so there is nothing to install and nothing is written to disk.
 
