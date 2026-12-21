@@ -80,7 +80,7 @@ export function openFieldGuide() {
   dialog.setAttribute('aria-labelledby', 'fgTitle');
   dialog.setAttribute('tabindex', '-1');
 
-  const top = el('div', 'prologue-top');
+  const top = el('div', '', 'prologue-top');
   const label = el('span', 'Reference', 'prologue-progress');
   const close = el('button', 'Close', 'btn btn-sm');
   close.type = 'button';

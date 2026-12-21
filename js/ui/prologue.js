@@ -6,7 +6,6 @@ import { PROLOGUE } from '../story/prologue.js';
 
 let overlay = null;
 let index = 0;
-let replay = false;
 let onDone = null;
 let lastFocus = null;
 let dialog = null;
@@ -46,7 +45,7 @@ function renderScreen() {
   const screen = PROLOGUE[index];
   dialog.textContent = '';
 
-  const top = el('div', 'prologue-top');
+  const top = el('div', '', 'prologue-top');
   const progress = el('span', `${index + 1} of ${PROLOGUE.length}`, 'prologue-progress');
   progress.setAttribute('aria-live', 'polite');
   const skip = el('button', 'Skip intro', 'btn btn-sm');
@@ -101,9 +100,8 @@ function renderScreen() {
   dialog.focus();
 }
 
-export function openPrologue({ replay: isReplay = false, onDone: cb = null } = {}) {
+export function openPrologue({ onDone: cb = null } = {}) {
   if (overlay) return;
-  replay = isReplay;
   onDone = cb;
   index = 0;
   lastFocus = document.activeElement;
