@@ -61,6 +61,20 @@ export default {
       requires: ['JOIN', 'GROUP', 'ORDER', 'LIMIT'], noHardcode: true, expect: { type: 'names', values: ['Tom Brandt'] },
       note: 'Tom Brandt is a courier with four swipes, and he entered the Restoration Lab at 23:00. Case closed!' },
   ],
+  arrival: {
+    place: 'Gallery, Amsterdam',
+    era: '1957',
+    lines: [
+      'A forgery of the “Blue Heron” hangs in the gallery. It is a very good forgery.',
+      'The real painting vanished from the Restoration Lab. The badge log is waiting for you.',
+      'Ten swipes in one night is too many to read by eye. Ask the Records for the shape of the night.',
+    ],
+  },
+  trace: {
+    text: 'The courier was told what to take and where to leave it. The instructions survive on the back of a gallery ticket, in a neat hand, every word in capitals.',
+    oddity: 'EDIT MARK DETECTED. edited_by: ▒▒▒▒▒▒▒. The ticket is in the Records. The name of the person who wrote it is not.',
+  },
+  shard: { kind: 'alias', value: 'The Collector', placeholder: true },
   board: {
     defaultNode: 'l208',
     suspects: { table: 'people', key: 'id', label: r => r.name,

@@ -66,6 +66,20 @@ export default {
       requires: ['LIKE'], noHardcode: true, expect: { type: 'names', values: ['Clara Vance'] },
       note: 'Clara claimed Studio B, yet her keycard opened the vault. Case closed!' },
   ],
+  arrival: {
+    place: 'Concert hall, Vienna',
+    era: '1913',
+    lines: [
+      'The hall is quiet. The afternoon rehearsal is cancelled.',
+      'A Stradivarius should be in the vault. The vault is empty and the chief has put the building’s personnel file on your desk.',
+      'You notice the vault shelf first. Ask the Records who opened that door.',
+    ],
+  },
+  trace: {
+    text: 'Clara Vance says a stranger paid her in advance. The Records show the payment, but the payer field has been overwritten.',
+    oddity: 'EDIT MARK DETECTED. edited_by: ▒▒▒▒▒▒▒. The other items on the vault shelf had been re-sorted alphabetically. Nobody on staff admits to doing it.',
+  },
+  shard: { kind: 'year', value: '1889', placeholder: true },
   // Config for the Evidence Board graph (suspects → logs → crime scene)
   board: {
     defaultNode: 'l103',

@@ -97,6 +97,20 @@ export default {
       expect: { type: 'names', values: ['Vincenzo Peruggia'] },
       note: 'Peruggia tried to sell the Mona Lisa to Alfredo Geri in Florence. Case closed!' },
   ],
+  arrival: {
+    place: 'The Louvre, Paris',
+    era: '1911',
+    lines: [
+      'The Salon Carré is roped off. A pale rectangle shows on the wall where the painting hung.',
+      'The newspapers are already calling it the theft of the century.',
+      'Open the staff roster first. Then ask the Records who walked through that room.',
+    ],
+  },
+  trace: {
+    text: 'Weeks before the theft, someone asked a member of staff what the painting’s frame was made of. The Records hold the conversation.',
+    oddity: 'EDIT MARK DETECTED. edited_by: ▒▒▒▒▒▒▒. The staff member’s name is in the entry. The name of the person asking is not.',
+  },
+  shard: { kind: 'place', value: 'Lyon', placeholder: true },
   // Config for the Evidence Board graph (suspects → logs → crime scene)
   board: {
     defaultNode: 'l101',

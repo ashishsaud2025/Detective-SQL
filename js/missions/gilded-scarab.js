@@ -73,6 +73,20 @@ export default {
       requires: ['JOIN', 'LEFT', 'BETWEEN', 'NULL'], noHardcode: true, expect: { type: 'names', values: ['Greta Holm'] },
       note: 'Greta Holm, the conservator, entered at 23:00, never badged out and had no alibi. Case closed!' },
   ],
+  arrival: {
+    place: 'Display Hall, Founders’ Gala',
+    era: '1923',
+    lines: [
+      'The Founders’ Gala. Candlelight, a string quartet, and an empty glass case where the gilded scarab used to be.',
+      'Every guest was asked for an alibi. A few left that field blank.',
+      'A blank is not an answer. Ask the Records what is missing.',
+    ],
+  },
+  trace: {
+    text: 'Greta Holm had no alibi because she was told not to give one. The instruction exists in the Records as a note.',
+    oddity: 'EDIT MARK DETECTED. edited_by: ▒▒▒▒▒▒▒. One place card at the gala dinner table is blank. A guest sat there, but there is no such guest on the list. You have just learned what an edit looks like: a shape where something used to be.',
+  },
+  shard: { kind: 'year', value: '1923', placeholder: true },
   board: {
     defaultNode: 'l308',
     suspects: { table: 'people', key: 'id', label: r => r.name,

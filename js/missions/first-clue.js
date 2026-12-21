@@ -46,6 +46,20 @@ export default {
       note: 'Tom Briggs (the night janitor) and Sara Lin worked nights. The janitor found the keys in the supply closet during his rounds.',
     },
   ],
+  arrival: {
+    place: 'Records Annex',
+    era: '3025',
+    lines: [
+      'Your first morning as a Reader.',
+      'The keys to the Annex office went missing overnight. Nobody was supposed to be in the building after hours.',
+      'A janitor, a guard and a receptionist were on the books. Ask the Records who was here.',
+    ],
+  },
+  trace: {
+    text: 'The keys are back where the janitor says he found them. But one entry in the Annex index was altered at 22:41, and the edit has no author.',
+    oddity: 'EDIT MARK DETECTED. edited_by: ▒▒▒▒▒▒▒. Every other log in the building is rounded to the hour. This edit is timed to the minute.',
+  },
+  shard: { kind: 'place', value: 'Paris', placeholder: true },
   // Config for the Evidence Board graph
   board: {
     defaultNode: 's1',
