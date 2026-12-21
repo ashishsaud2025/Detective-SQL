@@ -9,6 +9,20 @@ import { TOUR_STEPS } from '../js/story/tour.js';
 import { FIELD_GUIDE } from '../js/story/fieldGuide.js';
 import { PANEL_KEYS, PANEL_CALLOUTS, PANEL_LOCKED_TEXT } from '../js/story/reveal.js';
 import { runQuery } from '../js/engine/sql-engine.js';
+import { state, resetMission } from '../js/state.js';
+
+test('resetMission leaves story flags alone except the case arrival flag', () => {
+  state.missionId = 'first-clue';
+  state.story.tourDone = true;
+  state.story.panelsRevealed = true;
+  state.story.arrivalSeen['first-clue'] = true;
+  state.story.arrivalSeen['vanished-violin'] = true;
+  resetMission();
+  assert.equal(state.story.tourDone, true);
+  assert.equal(state.story.panelsRevealed, true);
+  assert.equal(state.story.arrivalSeen['first-clue'], undefined);
+  assert.equal(state.story.arrivalSeen['vanished-violin'], true);
+});
 
 test('every mission has valid arrival, trace and shard story fields', () => {
   assert.ok(MISSIONS.length > 0);
