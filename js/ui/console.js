@@ -149,9 +149,27 @@ function renderPills() {
   });
 }
 
+/** Run a query without checking the current stage (used by the guided tour's first run). */
+export function previewRun(sql) {
+  history.push(sql); saveHistory(history.list()); recalled = null;
+  try {
+    renderTable(runQuery(sql, mission().tables));
+    setMsg('');
+    return true;
+  } catch (e) {
+    $('res').textContent = '';
+    $('status').textContent = '';
+    setMsg('⚠ ' + e.message, 'text-err');
+    return false;
+  }
+}
+
 function submit() {
   const m = mission(), stage = m.stages[state.stage];
-  history.push($('q').value); saveHistory(history.list()); recalled = null;
+  const q = $('q').value;
+  const ev = new CustomEvent('sqld:run', { detail: { query: q }, cancelable: true });
+  if (!document.dispatchEvent(ev)) return; // handled by a listener (guided tour)
+  history.push(q); saveHistory(history.list()); recalled = null;
   try {
     const result = runQuery($('q').value, m.tables);
     renderTable(result);

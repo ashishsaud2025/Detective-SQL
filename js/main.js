@@ -11,6 +11,8 @@ import { initConsole, resetConsole } from './ui/console.js';
 import { renderArrival, arrivalVisible } from './ui/arrival.js';
 import { renderReveal } from './ui/reveal.js';
 import { openPrologue, initPrologue, prologueOpen } from './ui/prologue.js';
+import { initTour, maybeStartTour } from './ui/tour.js';
+import { initFieldGuide } from './ui/fieldGuide.js';
 
 function renderAll() {
   renderHeader();
@@ -28,7 +30,9 @@ function syncOnboarding() {
   if (prologueOpen()) return;
   if (!state.story.introSeen) {
     openPrologue({ onDone: completeIntro });
+    return;
   }
+  maybeStartTour();
 }
 
 initConsole();
@@ -36,6 +40,8 @@ initSkillTree();
 initBoard();
 initNotebook();
 initPrologue();
+initFieldGuide();
+initTour();
 subscribe(reason => {
   renderAll();
   if (reason === 'stage') resetConsole();
