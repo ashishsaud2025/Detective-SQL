@@ -28,6 +28,17 @@ export function renderCaseClosed() {
   const body = el('div', '', 'flex flex-col gap-2');
   if (c.culprit) body.append(el('div', 'Culprit: ' + c.culprit, 'font-semibold'));
   if (c.verdict) body.append(el('p', c.verdict, 'text-mute max-w-prose'));
+  if (m.trace) {
+    const note = el('div', '', 'trace-note');
+    note.append(el('div', 'Records note', 'trace-label'), el('p', m.trace.text, 'trace-text'), el('p', m.trace.oddity, 'trace-oddity'));
+    body.append(note);
+  }
+  if (m.shard) {
+    const kind = m.shard.kind.charAt(0).toUpperCase() + m.shard.kind.slice(1);
+    const row = el('div', '', 'flex');
+    row.append(el('span', `Shard recovered: ${kind} · ${m.shard.value}`, 'shard-chip'));
+    body.append(row);
+  }
 
   const stats = el('div', '', 'flex flex-wrap gap-2 text-xs font-mono');
   const hints = caseHints(m.id);

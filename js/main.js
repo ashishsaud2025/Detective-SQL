@@ -8,11 +8,13 @@ import { renderNotebook, initNotebook, openNotebook } from './ui/notebook.js';
 import { renderSkillTree, initSkillTree } from './ui/skill-tree.js';
 import { renderBoard, initBoard } from './ui/evidence-board.js';
 import { initConsole, resetConsole } from './ui/console.js';
+import { renderArrival } from './ui/arrival.js';
 
 function renderAll() {
   renderHeader();
   renderCasePicker();
   renderMissionPanel();
+  renderArrival();
   renderCaseClosed();
   renderNotebook();
   renderSkillTree();

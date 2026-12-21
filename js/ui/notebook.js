@@ -1,5 +1,6 @@
 import { $, el } from '../utils/dom.js';
-import { mission, isSolved } from '../state.js';
+import { mission, isSolved, caseDone } from '../state.js';
+import { MISSIONS } from '../missions/index.js';
 
 let open = false;
 
@@ -22,6 +23,24 @@ export function initNotebook() {
   });
 }
 
+function renderTrail(box) {
+  const trail = el('div', '', 'trail');
+  trail.append(el('h3', 'The Trail', 'text-xs font-semibold uppercase tracking-wider text-mute mb-2'));
+  const list = el('div', '', 'flex flex-col gap-1');
+  MISSIONS.forEach(m => {
+    const done = caseDone(m.id);
+    const num = String(m.caseNo).padStart(2, '0');
+    const slot = el('div', '', 'trail-slot' + (done ? ' filled' : ''));
+    slot.title = `Case ${num} · ${m.title}`;
+    slot.append(el('span', `Case ${num}`, 'text-xs font-mono text-mute'));
+    const value = done && m.shard ? `${m.shard.kind.charAt(0).toUpperCase() + m.shard.kind.slice(1)} · ${m.shard.value}` : '?';
+    slot.append(el('span', value, 'font-mono text-xs ' + (done && m.shard ? 'text-pri font-semibold' : 'text-mute')));
+    list.append(slot);
+  });
+  trail.append(list);
+  box.append(trail);
+}
+
 export function renderNotebook() {
   const box = $('notes');
   box.textContent = '';
@@ -36,4 +55,5 @@ export function renderNotebook() {
     p.append(el('span', '🔎', 'nb-bullet'), el('span', s.note));
     box.append(p);
   });
+  renderTrail(box);
 }

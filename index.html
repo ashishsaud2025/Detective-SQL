@@ -33,7 +33,9 @@
   <main class="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-10">
     <nav id="cases" class="flex flex-wrap gap-2" aria-label="Cases"></nav>
 
-    <section class="rounded-2xl bg-s1 border border-line overflow-hidden grid lg:grid-cols-12">
+    <section id="arrivalCard" class="hidden" aria-live="polite"></section>
+
+    <section id="missionSection" class="rounded-2xl bg-s1 border border-line overflow-hidden grid lg:grid-cols-12">
       <div id="emoji" class="lg:col-span-4 min-h-40 flex items-center justify-center text-8xl" style="background:linear-gradient(135deg,var(--lo),var(--s3))" aria-hidden="true"></div>
       <div class="lg:col-span-8 p-8 flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -48,6 +50,7 @@
           <div id="learn" class="text-sm text-mute mt-2"></div>
         </div>
         <div class="flex items-center gap-2" id="dots"></div>
+        <button id="arrivalAgain" type="button" class="link-btn hidden self-start">Show arrival again</button>
       </div>
     </section>
 

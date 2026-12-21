@@ -100,6 +100,88 @@ textarea:focus {
   cursor: default;
 }
 
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--pri);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.trace-note {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tert);
+  background: var(--lo);
+  font-family: 'Spline Sans Mono', ui-monospace, monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trace-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--tert);
+}
+
+.trace-text {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.trace-oddity {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.shard-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--acc);
+  background: var(--s3);
+  color: var(--ink);
+  font-family: 'Spline Sans Mono', ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.trail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.trail-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+}
+
+.trail-slot.filled {
+  border-style: solid;
+  border-color: var(--acc);
+  background: var(--s2);
+}
+
 .nb-wrap {
   width: min(22rem, calc(100vw - 2rem));
 }
