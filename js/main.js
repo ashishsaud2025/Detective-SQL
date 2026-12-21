@@ -1,5 +1,5 @@
 // Entry point: wires state to the UI modules. Add new panels by importing a render function here.
-import { subscribe } from './state.js';
+import { state, subscribe, completeIntro } from './state.js';
 import { renderHeader } from './ui/header.js';
 import { renderCasePicker } from './ui/case-picker.js';
 import { renderMissionPanel } from './ui/mission-panel.js';
@@ -8,8 +8,9 @@ import { renderNotebook, initNotebook, openNotebook } from './ui/notebook.js';
 import { renderSkillTree, initSkillTree } from './ui/skill-tree.js';
 import { renderBoard, initBoard } from './ui/evidence-board.js';
 import { initConsole, resetConsole } from './ui/console.js';
-import { renderArrival } from './ui/arrival.js';
+import { renderArrival, arrivalVisible } from './ui/arrival.js';
 import { renderReveal } from './ui/reveal.js';
+import { openPrologue, initPrologue, prologueOpen } from './ui/prologue.js';
 
 function renderAll() {
   renderHeader();
@@ -23,14 +24,24 @@ function renderAll() {
   renderBoard();
 }
 
+function syncOnboarding() {
+  if (prologueOpen()) return;
+  if (!state.story.introSeen) {
+    openPrologue({ onDone: completeIntro });
+  }
+}
+
 initConsole();
 initSkillTree();
 initBoard();
 initNotebook();
+initPrologue();
 subscribe(reason => {
   renderAll();
   if (reason === 'stage') resetConsole();
   if (reason === 'progress') openNotebook();
+  syncOnboarding();
 });
 renderAll();
 resetConsole();
+syncOnboarding();
