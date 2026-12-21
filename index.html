@@ -94,7 +94,10 @@
       </article>
     </section>
 
-    <section class="flex flex-col gap-4">
+    <section id="boardSection" data-panel="board" class="flex flex-col gap-4">
+      <div data-panel-lock class="is-hidden rounded-2xl bg-s1 border border-line p-8 text-center text-mute"></div>
+      <div data-callout="board"></div>
+      <div data-panel-body class="flex flex-col gap-4">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h2 class="font-headline text-2xl font-bold">Evidence Board Connection Graph</h2>
@@ -129,6 +132,7 @@
           <button id="bVerify" class="btn shrink-0"><span class="material-symbols-outlined">terminal</span>Verify in Console</button>
         </div>
       </article>
+      </div>
     </section>
 
     <div id="nb" class="nb-wrap fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3">
@@ -140,6 +144,7 @@
           </div>
           <button id="nbClose" class="nb-icon-btn" aria-label="Close case notebook"><span class="material-symbols-outlined">close</span></button>
         </div>
+        <div data-callout="notebook"></div>
         <div id="notes" class="nb-ruled flex flex-col px-4 py-3"></div>
       </div>
       <button id="nbToggle" class="nb-tab flex items-center gap-2 px-4 py-2 rounded-full border border-line bg-s1" aria-expanded="false" aria-controls="nbPanel">
@@ -149,7 +154,10 @@
       </button>
     </div>
 
-    <section class="flex flex-col gap-4">
+    <section id="skillSection" data-panel="skills" class="flex flex-col gap-4">
+      <div data-panel-lock class="is-hidden rounded-2xl bg-s1 border border-line p-8 text-center text-mute"></div>
+      <div data-callout="skills"></div>
+      <div data-panel-body class="flex flex-col gap-4">
       <div>
         <h2 class="font-headline text-2xl font-bold">SQL Skill Tree &amp; Codex</h2>
         <p class="text-sm text-mute">Skills unlock as you solve stages. Select one to read its Codex entry.</p>
@@ -166,6 +174,7 @@
           <div class="p-3 rounded bg-lo border border-line"><code id="cSyn" class="font-mono text-xs text-pri"></code></div>
           <div><button id="cTry" class="btn"><span class="material-symbols-outlined">play_arrow</span>Try in Console</button></div>
         </article>
+      </div>
       </div>
     </section>
   </main>

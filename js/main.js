@@ -9,6 +9,7 @@ import { renderSkillTree, initSkillTree } from './ui/skill-tree.js';
 import { renderBoard, initBoard } from './ui/evidence-board.js';
 import { initConsole, resetConsole } from './ui/console.js';
 import { renderArrival } from './ui/arrival.js';
+import { renderReveal } from './ui/reveal.js';
 
 function renderAll() {
   renderHeader();
@@ -16,6 +17,7 @@ function renderAll() {
   renderMissionPanel();
   renderArrival();
   renderCaseClosed();
+  renderReveal();
   renderNotebook();
   renderSkillTree();
   renderBoard();

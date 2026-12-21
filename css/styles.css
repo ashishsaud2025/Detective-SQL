@@ -116,6 +116,36 @@ textarea:focus {
   cursor: pointer;
 }
 
+.is-hidden {
+  display: none !important;
+}
+
+[data-callout]:empty {
+  display: none;
+}
+
+.panel-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: var(--s3);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+#nbPanel [data-callout] {
+  padding: 8px 12px 0;
+}
+
+#nbPanel .panel-callout {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
 .trace-note {
   margin-top: 8px;
   padding: 14px 16px;
